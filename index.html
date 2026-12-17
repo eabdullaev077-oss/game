@@ -282,7 +282,6 @@
       z-index: 5;
     }
 
-    /* Кнопки управления для телефона (Змейка) */
     .dpad {
       display: none;
       position: absolute;
@@ -349,7 +348,6 @@
     </header>
 
     <section class="games-grid">
-      <!-- Игра 1: Аэрохоккей -->
       <article class="game-card active" onclick="openHockey()">
         <div class="card-cover cover-hockey">
           🏒
@@ -362,20 +360,18 @@
         </div>
       </article>
 
-      <!-- Игра 2: Змейка -->
       <article class="game-card active snake-card" onclick="openSnake()">
         <div class="card-cover cover-snake">
           🐍
-          <span class="card-status ready">Новое</span>
+          <span class="card-status ready">Плавная</span>
         </div>
         <div class="card-body">
           <h3>Змейка Pro</h3>
-          <p>4 режима (Классика, Без стен, Скорость x2, Препятствия), свайпы, общие темы и рекорды.</p>
+          <p>Плавное скольжение на 60 FPS, живые глаза и язык, анимации поедания, 4 режима и рекорды.</p>
           <button class="play-btn snake-btn" type="button">Играть</button>
         </div>
       </article>
 
-      <!-- Слот 3 -->
       <article class="game-card locked">
         <div class="card-cover cover-soon">
           🎯
@@ -458,7 +454,7 @@
 
     <div class="canvas-wrap" id="snake-wrap">
       <canvas id="snakeCanvas" class="snake-canvas"></canvas>
-      <div class="hint-bar" id="snake-hint">Управление: стрелки или WASD • Собирай яблоки и ставь рекорды</div>
+      <div class="hint-bar" id="snake-hint">Управление: стрелки или WASD • Собирай плоды и ставь рекорды</div>
 
       <div class="dpad">
         <div></div>
@@ -482,14 +478,16 @@
   <script>
     // ================= ОБЩИЕ ТЕМЫ И НАВИГАЦИЯ =================
     const THEMES = {
-      neon: { bodyClass: 'theme-neon', tableBg: 'rgba(9, 16, 29, 0.78)', line: 'rgba(0, 229, 255, 0.28)', p1: '#00e5ff', p2: '#ff2e88', puck: '#ffffff', puckGlow: '#00e5ff', snakeHead: '#00f5d4', snakeBody: '#00bbf9', food: '#ff2e88' },
-      spring: { bodyClass: 'theme-spring', tableBg: 'rgba(19, 51, 38, 0.8)', line: 'rgba(255, 196, 214, 0.45)', p1: '#38d39f', p2: '#ff85a2', puck: '#fff5f7', puckGlow: '#ff85a2', snakeHead: '#ff85a2', snakeBody: '#38d39f', food: '#ffd166' },
-      winter: { bodyClass: 'theme-winter', tableBg: 'rgba(14, 34, 56, 0.8)', line: 'rgba(186, 230, 253, 0.45)', p1: '#38bdf8', p2: '#e2e8f0', puck: '#f0f9ff', puckGlow: '#7dd3fc', snakeHead: '#e0f2fe', snakeBody: '#38bdf8', food: '#fb7185' },
-      chess: { bodyClass: 'theme-chess', tableBg: 'rgba(28, 28, 34, 0.88)', line: 'rgba(212, 175, 55, 0.55)', p1: '#f5f5f5', p2: '#d4af37', puck: '#111111', puckGlow: '#d4af37', snakeHead: '#d4af37', snakeBody: '#e5e7eb', food: '#ef4444' }
+      neon: { bodyClass: 'theme-neon', tableBg: 'rgba(9, 16, 29, 0.82)', line: 'rgba(0, 229, 255, 0.28)', p1: '#00e5ff', p2: '#ff2e88', puck: '#ffffff', puckGlow: '#00e5ff', snakeHead: '#00f5d4', snakeBody: '#00bbf9', snakePattern: '#9bf6ff', food: '#ff2e88' },
+      spring: { bodyClass: 'theme-spring', tableBg: 'rgba(19, 51, 38, 0.84)', line: 'rgba(255, 196, 214, 0.45)', p1: '#38d39f', p2: '#ff85a2', puck: '#fff5f7', puckGlow: '#ff85a2', snakeHead: '#ff758f', snakeBody: '#38b000', snakePattern: '#9ef01a', food: '#ffb703' },
+      winter: { bodyClass: 'theme-winter', tableBg: 'rgba(14, 34, 56, 0.84)', line: 'rgba(186, 230, 253, 0.45)', p1: '#38bdf8', p2: '#e2e8f0', puck: '#f0f9ff', puckGlow: '#7dd3fc', snakeHead: '#7dd3fc', snakeBody: '#0284c7', snakePattern: '#e0f2fe', food: '#fb7185' },
+      chess: { bodyClass: 'theme-chess', tableBg: 'rgba(28, 28, 34, 0.9)', line: 'rgba(212, 175, 55, 0.55)', p1: '#f5f5f5', p2: '#d4af37', puck: '#111111', puckGlow: '#d4af37', snakeHead: '#eab308', snakeBody: '#ca8a04', snakePattern: '#fef08a', food: '#ef4444' }
     };
 
     let currentTheme = 'neon';
-    let activeGame = null; // 'hockey' | 'snake' | null
+    let activeGame = null;
+    let rafId = null;
+    let lastFrameTime = performance.now();
 
     const hubScreen = document.getElementById('hub-screen');
     const hockeyScreen = document.getElementById('hockey-screen');
@@ -503,7 +501,6 @@
       document.getElementById('score-bot').style.color = t.p1;
       document.getElementById('score-top').style.color = t.p2;
       initBgParticles();
-      if (activeGame === 'snake') drawSnake();
     }
 
     function openHockey() {
@@ -513,7 +510,7 @@
       hockeyScreen.style.display = 'flex';
       resizeHockey();
       resetHockeyMatch();
-      if (!hockeyAnimId) hockeyLoop();
+      startMainLoop();
     }
 
     function openSnake() {
@@ -523,14 +520,32 @@
       snakeScreen.style.display = 'flex';
       resizeSnake();
       resetSnake();
+      startMainLoop();
     }
 
     function backToHub() {
       activeGame = null;
       hockeyScreen.style.display = 'none';
       snakeScreen.style.display = 'none';
-      if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
       hubScreen.style.display = 'block';
+    }
+
+    function startMainLoop() {
+      if (rafId) return;
+      lastFrameTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        if (activeGame === 'hockey') {
+          updateHockey();
+          drawHockey();
+        } else if (activeGame === 'snake') {
+          updateSnake(dt, now);
+          drawSnake(now);
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
     }
 
     // ================= ЗВУКИ =================
@@ -563,11 +578,11 @@
           osc.start(now); osc.stop(now + 0.06);
         } else if (type === 'eat') {
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(840, now + 0.09);
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.11);
           gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-          osc.start(now); osc.stop(now + 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+          osc.start(now); osc.stop(now + 0.13);
         } else if (type === 'goal' || type === 'over') {
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(type === 'goal' ? 320 : 220, now);
@@ -582,7 +597,6 @@
     // ================= ИГРА 1: АЭРОХОККЕЙ =================
     const hCanvas = document.getElementById('hockeyCanvas');
     const hCtx = hCanvas.getContext('2d');
-    let hockeyAnimId = null;
     let VW = 1280, VH = 720, TX = 430, TY = 40, W = 420, H = 640;
     const WIN_SCORE = 7;
     let hMode = 'easy';
@@ -807,27 +821,26 @@
       hCtx.globalAlpha = 1;
     }
 
-    function hockeyLoop() {
-      updateHockey();
-      if (activeGame === 'hockey') drawHockey();
-      hockeyAnimId = requestAnimationFrame(hockeyLoop);
-    }
-
-    // ================= ИГРА 2: ЗМЕЙКА PRO =================
+    // ================= ИГРА 2: ЗМЕЙКА PRO (ПЛАВНАЯ + АНИМАЦИИ) =================
     const sCanvas = document.getElementById('snakeCanvas');
     const sCtx = sCanvas.getContext('2d');
     const GRID = 20;
     let cellSize = 24;
-    let sMode = 'classic'; // 'classic' | 'nowrap' | 'speed' | 'walls'
+    let sMode = 'classic';
     let snake = [];
+    let prevSnake = [];
     let dir = { x: 1, y: 0 };
     let nextDir = { x: 1, y: 0 };
     let food = { x: 15, y: 10 };
     let walls = [];
     let snakeScore = 0;
-    let snakeSpeedMs = 140;
-    let snakeTimer = null;
+    let snakeStepMs = 135;
+    let stepAccum = 0;
     let snakeOver = false;
+    let snakeShake = 0;
+    let gulpPulse = 0; // волна глотка по телу змейки
+    let snakeParticles = [];
+    let snakePopups = [];
 
     function getSnakeBestKey() { return `arcade_snake_best_${sMode}`; }
 
@@ -839,7 +852,7 @@
     function resizeSnake() {
       const wrap = document.getElementById('snake-wrap');
       const maxSize = Math.min(wrap.clientWidth - 28, wrap.clientHeight - 40, 560);
-      cellSize = Math.max(14, Math.floor(maxSize / GRID));
+      cellSize = Math.max(15, Math.floor(maxSize / GRID));
       sCanvas.width = sCanvas.height = cellSize * GRID;
     }
 
@@ -870,18 +883,21 @@
 
     function resetSnake() {
       snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      prevSnake = snake.map(s => ({ ...s }));
       dir = { x: 1, y: 0 };
       nextDir = { x: 1, y: 0 };
       snakeScore = 0;
       snakeOver = false;
-      snakeSpeedMs = sMode === 'speed' ? 115 : 140;
+      snakeShake = 0;
+      gulpPulse = 0;
+      stepAccum = 0;
+      snakeParticles = [];
+      snakePopups = [];
+      snakeStepMs = sMode === 'speed' ? 110 : 135;
       document.getElementById('snake-over-modal').style.display = 'none';
       buildWalls();
       spawnFood();
       updateSnakeHUD();
-      if (snakeTimer) clearInterval(snakeTimer);
-      snakeTimer = setInterval(stepSnake, snakeSpeedMs);
-      drawSnake();
     }
 
     function setSnakeDir(dx, dy) {
@@ -899,7 +915,6 @@
       else if (k === 'arrowright' || k === 'd') setSnakeDir(1, 0);
     });
 
-    // Свайпы для телефона
     let touchStartX = 0, touchStartY = 0;
     sCanvas.addEventListener('touchstart', e => {
       touchStartX = e.touches[0].clientX;
@@ -913,8 +928,26 @@
       else setSnakeDir(0, dy > 0 ? 1 : -1);
     }, { passive: true });
 
-    function stepSnake() {
-      if (activeGame !== 'snake' || snakeOver) return;
+    function spawnEatEffects(gx, gy, pts, color) {
+      const cx = (gx + 0.5) * cellSize;
+      const cy = (gy + 0.5) * cellSize;
+      for (let i = 0; i < 16; i++) {
+        const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+        const spd = 45 + Math.random() * 95;
+        snakeParticles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 3,
+          life: 1,
+          color
+        });
+      }
+      snakePopups.push({ text: `+${pts}`, x: cx, y: cy - 6, life: 1 });
+    }
+
+    function stepSnakeGrid() {
+      prevSnake = snake.map(s => ({ ...s }));
       dir = nextDir;
       let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
@@ -936,41 +969,91 @@
       snake.unshift(head);
 
       if (head.x === food.x && head.y === food.y) {
-        snakeScore += (sMode === 'speed' ? 2 : 1);
+        const pts = sMode === 'speed' ? 2 : 1;
+        snakeScore += pts;
         const best = Number(localStorage.getItem(getSnakeBestKey()) || 0);
         if (snakeScore > best) localStorage.setItem(getSnakeBestKey(), snakeScore);
         updateSnakeHUD();
         playSound('eat');
+        gulpPulse = 1;
+        spawnEatEffects(food.x, food.y, pts, THEMES[currentTheme].food);
+        // Добавляем копию хвоста в prevSnake, чтобы новый сегмент плавно выехал
+        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
         spawnFood();
 
-        if (sMode === 'speed' && snakeSpeedMs > 55) {
-          snakeSpeedMs = Math.max(55, snakeSpeedMs - 5);
-          clearInterval(snakeTimer);
-          snakeTimer = setInterval(stepSnake, snakeSpeedMs);
+        if (sMode === 'speed' && snakeStepMs > 58) {
+          snakeStepMs = Math.max(58, snakeStepMs - 4);
         }
       } else {
         snake.pop();
       }
+    }
 
-      drawSnake();
+    function updateSnake(dt) {
+      if (snakeShake > 0) snakeShake = Math.max(0, snakeShake - dt * 28);
+      if (gulpPulse > 0) gulpPulse = Math.max(0, gulpPulse - dt * 2.2);
+
+      for (let i = snakeParticles.length - 1; i >= 0; i--) {
+        const pt = snakeParticles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt * 2.2;
+        if (pt.life <= 0) snakeParticles.splice(i, 1);
+      }
+
+      for (let i = snakePopups.length - 1; i >= 0; i--) {
+        const pop = snakePopups[i];
+        pop.y -= 28 * dt;
+        pop.life -= dt * 1.5;
+        if (pop.life <= 0) snakePopups.splice(i, 1);
+      }
+
+      if (snakeOver) return;
+
+      stepAccum += dt * 1000;
+      while (stepAccum >= snakeStepMs && !snakeOver) {
+        stepAccum -= snakeStepMs;
+        stepSnakeGrid();
+      }
     }
 
     function endSnake() {
       snakeOver = true;
-      clearInterval(snakeTimer);
+      snakeShake = 8;
       playSound('over');
       document.getElementById('snake-final-score').textContent = snakeScore;
       document.getElementById('snake-over-modal').style.display = 'flex';
     }
 
-    function drawSnake() {
+    function getInterpolatedPos(index, alpha) {
+      const curr = snake[index];
+      const prev = prevSnake[index] || curr;
+      // Если сегмент телепортировался через границу в режиме "Без стен"
+      if (Math.abs(curr.x - prev.x) > 1 || Math.abs(curr.y - prev.y) > 1) {
+        return { x: curr.x, y: curr.y };
+      }
+      return {
+        x: prev.x + (curr.x - prev.x) * alpha,
+        y: prev.y + (curr.y - prev.y) * alpha
+      };
+    }
+
+    function drawSnake(now) {
       const t = THEMES[currentTheme];
+      const alpha = snakeOver ? 1 : Math.min(1, stepAccum / snakeStepMs);
+      const pulse = 1 + Math.sin(now * 0.007) * 0.1;
+
+      sCtx.save();
+      if (snakeShake > 0.2) {
+        sCtx.translate((Math.random() - 0.5) * snakeShake, (Math.random() - 0.5) * snakeShake);
+      }
+
       sCtx.fillStyle = t.tableBg;
       sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
 
       // Сетка
       sCtx.strokeStyle = t.line;
-      sCtx.globalAlpha = 0.28;
+      sCtx.globalAlpha = 0.22;
       sCtx.lineWidth = 1;
       for (let i = 0; i <= GRID; i++) {
         sCtx.beginPath(); sCtx.moveTo(i * cellSize, 0); sCtx.lineTo(i * cellSize, sCanvas.height); sCtx.stroke();
@@ -978,38 +1061,144 @@
       }
       sCtx.globalAlpha = 1;
 
-      // Препятствия
-      sCtx.fillStyle = '#64748b';
+      // Препятствия с объёмом
       walls.forEach(w => {
+        const x = w.x * cellSize + 2;
+        const y = w.y * cellSize + 2;
+        const s = cellSize - 4;
+        sCtx.fillStyle = '#475569';
         sCtx.beginPath();
-        sCtx.roundRect(w.x * cellSize + 2, w.y * cellSize + 2, cellSize - 4, cellSize - 4, 5);
+        sCtx.roundRect(x, y, s, s, 6);
         sCtx.fill();
+        sCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+        sCtx.lineWidth = 1.5;
+        sCtx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
       });
 
-      // Яблоко
-      sCtx.shadowBlur = 14;
+      // Анимированный плод с бликом
+      const fx = (food.x + 0.5) * cellSize;
+      const fy = (food.y + 0.5) * cellSize;
+      const fr = cellSize * 0.38 * pulse;
+      sCtx.shadowBlur = 16;
       sCtx.shadowColor = t.food;
       sCtx.fillStyle = t.food;
       sCtx.beginPath();
-      sCtx.arc(food.x * cellSize + cellSize / 2, food.y * cellSize + cellSize / 2, cellSize * 0.38, 0, Math.PI * 2);
+      sCtx.arc(fx, fy, fr, 0, Math.PI * 2);
       sCtx.fill();
       sCtx.shadowBlur = 0;
 
-      // Змейка
-      snake.forEach((seg, idx) => {
-        sCtx.fillStyle = idx === 0 ? t.snakeHead : t.snakeBody;
-        sCtx.shadowBlur = idx === 0 ? 12 : 0;
-        sCtx.shadowColor = t.snakeHead;
+      // Блик на плоде
+      sCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      sCtx.beginPath();
+      sCtx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.24, 0, Math.PI * 2);
+      sCtx.fill();
+
+      // Плавные сегменты тела змейки (от хвоста к голове)
+      const pts = snake.map((_, idx) => getInterpolatedPos(idx, alpha));
+      for (let i = pts.length - 1; i >= 1; i--) {
+        const p = pts[i];
+        const cx = (p.x + 0.5) * cellSize;
+        const cy = (p.y + 0.5) * cellSize;
+        const taper = Math.max(0.45, 1 - (i / (pts.length + 2)) * 0.45);
+        const wave = gulpPulse > 0 ? Math.max(0, 1 - Math.abs(i - (1 - gulpPulse) * pts.length) * 0.35) * 0.18 : 0;
+        const radius = cellSize * 0.44 * taper * (1 + wave);
+
+        sCtx.fillStyle = t.snakeBody;
         sCtx.beginPath();
-        sCtx.roundRect(seg.x * cellSize + 2, seg.y * cellSize + 2, cellSize - 4, cellSize - 4, 6);
+        sCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        sCtx.fill();
+
+        // Узор на спинке
+        if (i % 2 === 1) {
+          sCtx.fillStyle = t.snakePattern;
+          sCtx.globalAlpha = 0.55;
+          sCtx.beginPath();
+          sCtx.arc(cx, cy, radius * 0.38, 0, Math.PI * 2);
+          sCtx.fill();
+          sCtx.globalAlpha = 1;
+        }
+      }
+
+      // Реалистичная голова змейки с глазами и языком
+      if (pts.length > 0) {
+        const hp = pts[0];
+        const hx = (hp.x + 0.5) * cellSize;
+        const hy = (hp.y + 0.5) * cellSize;
+        const angle = Math.atan2(dir.y, dir.x);
+
+        sCtx.save();
+        sCtx.translate(hx, hy);
+        sCtx.rotate(angle);
+
+        // Периодически высовывающийся язык
+        const tongueCycle = Math.sin(now * 0.008);
+        if (tongueCycle > 0.35 && !snakeOver) {
+          const ext = (tongueCycle - 0.35) * cellSize * 0.55;
+          sCtx.strokeStyle = '#ff4d6d';
+          sCtx.lineWidth = Math.max(1.5, cellSize * 0.08);
+          sCtx.beginPath();
+          sCtx.moveTo(cellSize * 0.4, 0);
+          sCtx.lineTo(cellSize * 0.4 + ext, 0);
+          sCtx.lineTo(cellSize * 0.4 + ext + 4, -3);
+          sCtx.moveTo(cellSize * 0.4 + ext, 0);
+          sCtx.lineTo(cellSize * 0.4 + ext + 4, 3);
+          sCtx.stroke();
+        }
+
+        // Форма головы
+        sCtx.shadowBlur = 14;
+        sCtx.shadowColor = t.snakeHead;
+        sCtx.fillStyle = t.snakeHead;
+        sCtx.beginPath();
+        sCtx.ellipse(0, 0, cellSize * 0.52, cellSize * 0.46, 0, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.shadowBlur = 0;
+
+        // Глаза
+        const eyeX = cellSize * 0.16;
+        const eyeY = cellSize * 0.22;
+        const eyeR = Math.max(2.5, cellSize * 0.12);
+        [-1, 1].forEach(side => {
+          sCtx.fillStyle = '#ffffff';
+          sCtx.beginPath();
+          sCtx.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2);
+          sCtx.fill();
+
+          sCtx.fillStyle = '#090d16';
+          sCtx.beginPath();
+          sCtx.arc(eyeX + eyeR * 0.3, side * eyeY, eyeR * 0.55, 0, Math.PI * 2);
+          sCtx.fill();
+        });
+
+        sCtx.restore();
+      }
+
+      // Частицы при поедании
+      snakeParticles.forEach(pt => {
+        sCtx.globalAlpha = Math.max(0, pt.life);
+        sCtx.fillStyle = pt.color;
+        sCtx.beginPath();
+        sCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
         sCtx.fill();
       });
-      sCtx.shadowBlur = 0;
+      sCtx.globalAlpha = 1;
+
+      // Всплывающие очки
+      snakePopups.forEach(pop => {
+        sCtx.globalAlpha = Math.max(0, pop.life);
+        sCtx.font = `bold ${Math.max(14, Math.round(cellSize * 0.7))}px sans-serif`;
+        sCtx.fillStyle = '#ffd166';
+        sCtx.textAlign = 'center';
+        sCtx.fillText(pop.text, pop.x, pop.y);
+      });
+      sCtx.globalAlpha = 1;
+
+      sCtx.restore();
     }
 
     window.addEventListener('resize', () => {
       if (activeGame === 'hockey') resizeHockey();
-      else if (activeGame === 'snake') { resizeSnake(); drawSnake(); }
+      else if (activeGame === 'snake') { resizeSnake(); drawSnake(performance.now()); }
     });
   </script>
 </body>
