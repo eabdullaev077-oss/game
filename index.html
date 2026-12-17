@@ -369,7 +369,7 @@
         </div>
         <div class="card-body">
           <h3>Неоновый Аэрохоккей Pro</h3>
-          <p>Стабильный умный бот, 4 стиля на весь экран (Неон, Весна, Зима, Шахматы) и режим на двоих!</p>
+          <p>Умный бот с рандомными ударами и защитой ворот, 4 стиля на весь экран и режим на двоих!</p>
           <button class="play-btn" type="button">Играть</button>
         </div>
       </article>
@@ -574,8 +574,8 @@
     }
 
     // ================= РАЗМЕРЫ ЭКРАНА И СТОЛА =================
-    let VW = 1280, VH = 720; // Весь холст (на весь экран)
-    let TX = 430, TY = 40, W = 420, H = 640; // Координаты самого стола внутри холста
+    let VW = 1280, VH = 720;
+    let TX = 430, TY = 40, W = 420, H = 640;
 
     const WIN_SCORE = 7;
     let mode = 'easy';
@@ -585,6 +585,10 @@
     let goalFreeze = 0;
     let shake = 0;
     let timeTick = 0;
+
+    // Параметры рандомного удара бота
+    let botAimOffset = 0;
+    let botAimTimer = 0;
 
     let puck = { x: 210, y: 320, vx: 0, vy: 0, r: 16 };
     let p1 = { x: 210, y: 540, r: 28, tx: 210, ty: 540, vx: 0, vy: 0 };
@@ -709,7 +713,7 @@
     }
 
     // ================= ФИЗИКА =================
-    function collidePaddle(pad, color) {
+    function collidePaddle(pad, color, isBot = false) {
       const dx = puck.x - pad.x;
       const dy = puck.y - pad.y;
       const dist = Math.hypot(dx, dy);
@@ -722,9 +726,18 @@
 
         const rvx = puck.vx - pad.vx;
         const rvy = puck.vy - pad.vy;
-        const speed = Math.max(5.5, Math.min(16, Math.hypot(rvx, rvy) * 0.85 + Math.hypot(pad.vx, pad.vy) * 0.4));
-        puck.vx = nx * speed;
-        puck.vy = ny * speed;
+        const speed = Math.max(6.0, Math.min(16, Math.hypot(rvx, rvy) * 0.85 + Math.hypot(pad.vx, pad.vy) * 0.4));
+
+        if (isBot && puck.y >= pad.y - 4) {
+          // Рандомный удар в сторону ворот игрока (всегда вниз, не в свои ворота)
+          const randomAngle = (Math.random() - 0.5) * 1.15; // от ~-33° до +33°
+          puck.vx = Math.sin(randomAngle) * speed;
+          puck.vy = Math.abs(Math.cos(randomAngle)) * speed;
+          botAimTimer = 0; // сразу меняем угол на следующий удар
+        } else {
+          puck.vx = nx * speed;
+          puck.vy = ny * speed;
+        }
 
         spawnSparks(puck.x - nx * puck.r, puck.y - ny * puck.r, color, 10);
         playSound('hit');
@@ -747,6 +760,13 @@
       if (!isGameOpen || matchOver) return;
       if (shake > 0) shake *= 0.85;
 
+      // Периодически меняем смещение удара бота
+      botAimTimer--;
+      if (botAimTimer <= 0) {
+        botAimOffset = (Math.random() - 0.5) * (p2.r * 1.4);
+        botAimTimer = 25 + Math.floor(Math.random() * 35);
+      }
+
       // Игрок 1
       const prev1x = p1.x, prev1y = p1.y;
       p1.tx = Math.max(p1.r + 6, Math.min(W - p1.r - 6, p1.tx));
@@ -756,45 +776,44 @@
       p1.vx = p1.x - prev1x;
       p1.vy = p1.y - prev1y;
 
-      // Бот / Игрок 2 (без застревания в углах)
+      // Бот / Игрок 2
       const prev2x = p2.x, prev2y = p2.y;
-      if (mode === 'easy') {
-        const targetX = puck.y < H * 0.6 ? puck.x : W / 2;
-        const targetY = puck.y < H / 2 - 15 ? Math.min(H * 0.36, Math.max(p2.r * 2.2, puck.y)) : p2.r * 2.2;
-        p2.tx += (targetX - p2.tx) * 0.065;
-        p2.ty += (targetY - p2.ty) * 0.065;
-      } else if (mode === 'smart') {
-        const homeY = p2.r * 2.2;
+      if (mode === 'easy' || mode === 'smart') {
+        const homeY = p2.r * 2.1;
+        const speedFactor = mode === 'easy' ? 0.08 : 0.16;
         let targetX = W / 2;
         let targetY = homeY;
 
-        if (puck.y < H * 0.48) {
-          // Шайба на половине бота: выбиваем вниз, не уходя в верхний угол
-          if (puck.y < p2.y - 4) {
-            targetX = W / 2 + (puck.x < W / 2 ? 45 : -45);
-            targetY = homeY;
+        if (puck.y < H * 0.5) {
+          // Шайба на половине бота
+          if (puck.y < p2.y) {
+            // Шайба ЗА СПИНОЙ бота — обходим её сбоку, чтобы не забить автогол
+            targetX = puck.x < W / 2 ? puck.x + p2.r * 1.6 : puck.x - p2.r * 1.6;
+            targetY = Math.max(p2.r + 6, puck.y - p2.r * 0.9);
           } else {
-            targetX = Math.max(p2.r * 1.8, Math.min(W - p2.r * 1.8, puck.x));
-            targetY = Math.min(H * 0.44, puck.y + 4);
+            // Бьём по шайбе с рандомным смещением в сторону игрока
+            targetX = puck.x + botAimOffset * 0.35;
+            targetY = Math.min(H * 0.45, puck.y + 4);
           }
         } else if (puck.vy < -0.5) {
-          // Шайба летит вверх: перекрываем траекторию
-          targetX = Math.max(p2.r * 1.6, Math.min(W - p2.r * 1.6, predictPuckX(homeY + 12)));
-          targetY = homeY + 14;
+          // Защита: перекрываем траекторию летящей к воротам шайбы
+          const predX = predictPuckX(homeY + 10);
+          targetX = Math.max(W * 0.25, Math.min(W * 0.75, predX));
+          targetY = homeY + 8;
         } else {
-          // Спокойная позиция защиты у центра
-          targetX = W / 2 + (puck.x - W / 2) * 0.2;
+          // Возвращаемся к центру ворот для защиты
+          targetX = W / 2 + (puck.x - W / 2) * 0.3;
           targetY = homeY;
         }
 
-        p2.tx += (targetX - p2.tx) * 0.14;
-        p2.ty += (targetY - p2.ty) * 0.14;
+        p2.tx += (targetX - p2.tx) * speedFactor;
+        p2.ty += (targetY - p2.ty) * speedFactor;
       }
 
       p2.tx = Math.max(p2.r + 8, Math.min(W - p2.r - 8, p2.tx));
       p2.ty = Math.max(p2.r + 8, Math.min(H / 2 - p2.r - 6, p2.ty));
-      p2.x += (p2.tx - p2.x) * 0.34;
-      p2.y += (p2.ty - p2.y) * 0.34;
+      p2.x += (p2.tx - p2.x) * 0.36;
+      p2.y += (p2.ty - p2.y) * 0.36;
       p2.vx = p2.x - prev2x;
       p2.vy = p2.y - prev2y;
 
@@ -846,8 +865,8 @@
           }
         }
 
-        collidePaddle(p1, t.p1);
-        collidePaddle(p2, t.p2);
+        collidePaddle(p1, t.p1, false);
+        collidePaddle(p2, t.p2, mode !== 'pvp');
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
