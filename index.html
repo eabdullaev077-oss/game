@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Arcade Hub — Неоновый Аэрохоккей Pro</title>
+  <title>Arcade Hub — Аэрохоккей & Змейка</title>
   <style>
     :root {
       --bg-dark: #090c14;
       --card-bg: #121726;
       --accent: #00e5ff;
       --accent2: #ff2e88;
+      --snake-accent: #38d39f;
       --text: #f3f6ff;
       --muted: #8f9bb8;
       --border: rgba(255, 255, 255, 0.1);
@@ -32,22 +33,10 @@
       transition: background 0.5s ease;
     }
 
-    /* Темы для всего фона страницы */
-    body.theme-neon {
-      background: radial-gradient(circle at 50% 20%, #142647 0%, #070b14 70%);
-    }
-
-    body.theme-spring {
-      background: radial-gradient(circle at 50% 20%, #245c44 0%, #0d241a 72%);
-    }
-
-    body.theme-winter {
-      background: radial-gradient(circle at 50% 20%, #1c4670 0%, #081526 72%);
-    }
-
-    body.theme-chess {
-      background: radial-gradient(circle at 50% 20%, #343026 0%, #111114 72%);
-    }
+    body.theme-neon { background: radial-gradient(circle at 50% 20%, #142647 0%, #070b14 70%); }
+    body.theme-spring { background: radial-gradient(circle at 50% 20%, #245c44 0%, #0d241a 72%); }
+    body.theme-winter { background: radial-gradient(circle at 50% 20%, #1c4670 0%, #081526 72%); }
+    body.theme-chess { background: radial-gradient(circle at 50% 20%, #343026 0%, #111114 72%); }
 
     /* ================= ГЛАВНАЯ СТРАНИЦА (HUB) ================= */
     #hub-screen {
@@ -116,9 +105,12 @@
       cursor: pointer;
     }
 
-    .game-card.locked {
-      opacity: 0.62;
+    .game-card.active.snake-card:hover {
+      border-color: var(--snake-accent);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 211, 159, 0.25);
     }
+
+    .game-card.locked { opacity: 0.62; }
 
     .card-cover {
       height: 160px;
@@ -129,14 +121,9 @@
       position: relative;
     }
 
-    .cover-hockey {
-      background: linear-gradient(135deg, #003852 0%, #091326 50%, #4d0d34 100%);
-    }
-
-    .cover-soon {
-      background: linear-gradient(135deg, #1b2438 0%, #101624 100%);
-      filter: grayscale(0.5);
-    }
+    .cover-hockey { background: linear-gradient(135deg, #003852 0%, #091326 50%, #4d0d34 100%); }
+    .cover-snake { background: linear-gradient(135deg, #0d3b2e 0%, #102a43 55%, #1d4e3e 100%); }
+    .cover-soon { background: linear-gradient(135deg, #1b2438 0%, #101624 100%); filter: grayscale(0.5); }
 
     .card-status {
       position: absolute;
@@ -163,18 +150,8 @@
       flex: 1;
     }
 
-    .card-body h3 {
-      font-size: 1.25rem;
-      margin-bottom: 8px;
-    }
-
-    .card-body p {
-      color: var(--muted);
-      font-size: 0.92rem;
-      line-height: 1.45;
-      margin-bottom: 18px;
-      flex: 1;
-    }
+    .card-body h3 { font-size: 1.25rem; margin-bottom: 8px; }
+    .card-body p { color: var(--muted); font-size: 0.92rem; line-height: 1.45; margin-bottom: 18px; flex: 1; }
 
     .play-btn {
       width: 100%;
@@ -189,22 +166,13 @@
       transition: filter 0.2s, transform 0.1s;
     }
 
-    .play-btn:hover {
-      filter: brightness(1.12);
-    }
+    .play-btn.snake-btn { background: linear-gradient(90deg, #2ecc71, #16a085); }
+    .play-btn:hover { filter: brightness(1.12); }
+    .play-btn:active { transform: scale(0.98); }
+    .play-btn.disabled { background: rgba(255, 255, 255, 0.08); color: var(--muted); cursor: not-allowed; }
 
-    .play-btn:active {
-      transform: scale(0.98);
-    }
-
-    .play-btn.disabled {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--muted);
-      cursor: not-allowed;
-    }
-
-    /* ================= ЭКРАН ИГРЫ ================= */
-    #game-screen {
+    /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ИГР ================= */
+    .game-screen {
       display: none;
       position: fixed;
       inset: 0;
@@ -244,15 +212,9 @@
       transition: 0.2s;
     }
 
-    .btn-small:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .btn-small.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #041019;
-    }
+    .btn-small:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-small.active { background: var(--accent); border-color: var(--accent); color: #041019; }
+    .btn-small.active-snake { background: var(--snake-accent); border-color: var(--snake-accent); color: #041912; }
 
     .theme-select {
       background: rgba(255, 255, 255, 0.1);
@@ -265,17 +227,13 @@
       cursor: pointer;
       outline: none;
     }
-
-    .theme-select option {
-      background: #121726;
-      color: #f3f6ff;
-    }
+    .theme-select option { background: #121726; color: #f3f6ff; }
 
     .scoreboard {
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       background: rgba(0, 0, 0, 0.35);
       padding: 4px 14px;
@@ -285,6 +243,7 @@
 
     .score-p1 { color: var(--accent); }
     .score-p2 { color: var(--accent2); }
+    .score-val { color: #ffd166; }
 
     .canvas-wrap {
       position: relative;
@@ -293,13 +252,18 @@
       height: 100%;
       overflow: hidden;
       touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    canvas {
+    canvas.full-canvas { display: block; width: 100%; height: 100%; cursor: none; }
+    canvas.snake-canvas {
       display: block;
-      width: 100%;
-      height: 100%;
-      cursor: none;
+      border-radius: 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+      max-width: 96vw;
+      max-height: calc(100vh - 150px);
     }
 
     .hint-bar {
@@ -318,7 +282,38 @@
       z-index: 5;
     }
 
-    #win-modal {
+    /* Кнопки управления для телефона (Змейка) */
+    .dpad {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      z-index: 8;
+    }
+
+    .dpad button {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .dpad button:active { background: rgba(56, 211, 159, 0.45); }
+
+    @media (max-width: 768px) {
+      .dpad { display: grid; }
+      #snake-hint { display: none; }
+      canvas.snake-canvas { margin-bottom: 110px; max-height: calc(100vh - 220px); }
+    }
+
+    .modal-overlay {
       display: none;
       position: absolute;
       inset: 0;
@@ -339,16 +334,8 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
 
-    .modal-card h2 {
-      font-size: 1.7rem;
-      margin-bottom: 10px;
-    }
-
-    .modal-card p {
-      color: var(--muted);
-      margin-bottom: 20px;
-      font-size: 1rem;
-    }
+    .modal-card h2 { font-size: 1.7rem; margin-bottom: 10px; }
+    .modal-card p { color: var(--muted); margin-bottom: 20px; font-size: 1rem; }
   </style>
 </head>
 <body class="theme-neon">
@@ -362,10 +349,11 @@
     </header>
 
     <section class="games-grid">
-      <article class="game-card active" onclick="openGame()">
+      <!-- Игра 1: Аэрохоккей -->
+      <article class="game-card active" onclick="openHockey()">
         <div class="card-cover cover-hockey">
           🏒
-          <span class="card-status ready">Обновлено</span>
+          <span class="card-status ready">Готово</span>
         </div>
         <div class="card-body">
           <h3>Неоновый Аэрохоккей Pro</h3>
@@ -374,18 +362,20 @@
         </div>
       </article>
 
-      <article class="game-card locked">
-        <div class="card-cover cover-soon">
-          🎱
-          <span class="card-status">Скоро</span>
+      <!-- Игра 2: Змейка -->
+      <article class="game-card active snake-card" onclick="openSnake()">
+        <div class="card-cover cover-snake">
+          🐍
+          <span class="card-status ready">Новое</span>
         </div>
         <div class="card-body">
-          <h3>Реалистичный бильярд</h3>
-          <p>Слот для следующей игры, которую мы добавим на этот портал.</p>
-          <button class="play-btn disabled" type="button" disabled>В разработке</button>
+          <h3>Змейка Pro</h3>
+          <p>4 режима (Классика, Без стен, Скорость x2, Препятствия), свайпы, общие темы и рекорды.</p>
+          <button class="play-btn snake-btn" type="button">Играть</button>
         </div>
       </article>
 
+      <!-- Слот 3 -->
       <article class="game-card locked">
         <div class="card-cover cover-soon">
           🎯
@@ -400,19 +390,19 @@
     </section>
   </main>
 
-  <!-- ================= ЭКРАН ИГРЫ ================= -->
-  <section id="game-screen">
+  <!-- ================= ИГРА 1: АЭРОХОККЕЙ ================= -->
+  <section id="hockey-screen" class="game-screen">
     <div class="game-topbar">
       <div class="topbar-left">
         <button class="btn-small" onclick="backToHub()">← В меню</button>
-        <button class="btn-small active" id="mode-easy" onclick="setMode('easy')">Лёгкий</button>
-        <button class="btn-small" id="mode-smart" onclick="setMode('smart')">Умный бот</button>
-        <button class="btn-small" id="mode-pvp" onclick="setMode('pvp')">На двоих</button>
-        <select class="theme-select" id="theme-select" onchange="setTheme(this.value)">
-          <option value="neon">⚡ Стиль: Неон</option>
-          <option value="spring">🌸 Стиль: Весна</option>
-          <option value="winter">❄️ Стиль: Зима</option>
-          <option value="chess">♟️ Стиль: Шахматы</option>
+        <button class="btn-small active" id="h-mode-easy" onclick="setHockeyMode('easy')">Лёгкий</button>
+        <button class="btn-small" id="h-mode-smart" onclick="setHockeyMode('smart')">Умный бот</button>
+        <button class="btn-small" id="h-mode-pvp" onclick="setHockeyMode('pvp')">На двоих</button>
+        <select class="theme-select theme-sync" onchange="setTheme(this.value)">
+          <option value="neon">⚡ Неон</option>
+          <option value="spring">🌸 Весна</option>
+          <option value="winter">❄️ Зима</option>
+          <option value="chess">♟️ Шахматы</option>
         </select>
       </div>
       <div class="topbar-right">
@@ -421,114 +411,126 @@
           <span style="color:var(--muted); font-size:14px;">:</span>
           <span class="score-p1" id="score-bot">0</span>
         </div>
-        <button class="btn-small" onclick="resetMatch()">↻</button>
+        <button class="btn-small" onclick="resetHockeyMatch()">↻</button>
       </div>
     </div>
 
-    <div class="canvas-wrap" id="canvas-wrap">
-      <canvas id="hockeyCanvas"></canvas>
-      <div class="hint-bar" id="hint-text">Двигай нижнюю биту мышкой или пальцем • Первый до 7 голов побеждает</div>
+    <div class="canvas-wrap" id="hockey-wrap">
+      <canvas id="hockeyCanvas" class="full-canvas"></canvas>
+      <div class="hint-bar" id="hockey-hint">Двигай нижнюю биту мышкой или пальцем • Первый до 7 голов побеждает</div>
 
-      <div id="win-modal">
+      <div id="hockey-win-modal" class="modal-overlay">
         <div class="modal-card">
-          <h2 id="win-title">Победа!</h2>
-          <p id="win-desc">Счёт: 7 : 3</p>
-          <button class="play-btn" onclick="resetMatch()">Играть снова</button>
+          <h2 id="hockey-win-title">Победа!</h2>
+          <p id="hockey-win-desc">Счёт: 7 : 3</p>
+          <button class="play-btn" onclick="resetHockeyMatch()">Играть снова</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ИГРА 2: ЗМЕЙКА PRO ================= -->
+  <section id="snake-screen" class="game-screen">
+    <div class="game-topbar">
+      <div class="topbar-left">
+        <button class="btn-small" onclick="backToHub()">← В меню</button>
+        <button class="btn-small active-snake" id="s-mode-classic" onclick="setSnakeMode('classic')">Классика</button>
+        <button class="btn-small" id="s-mode-nowrap" onclick="setSnakeMode('nowrap')">Без стен</button>
+        <button class="btn-small" id="s-mode-speed" onclick="setSnakeMode('speed')">Скорость x2</button>
+        <button class="btn-small" id="s-mode-walls" onclick="setSnakeMode('walls')">Препятствия</button>
+        <select class="theme-select theme-sync" onchange="setTheme(this.value)">
+          <option value="neon">⚡ Неон</option>
+          <option value="spring">🌸 Весна</option>
+          <option value="winter">❄️ Зима</option>
+          <option value="chess">♟️ Шахматы</option>
+        </select>
+      </div>
+      <div class="topbar-right">
+        <div class="scoreboard">
+          <span style="font-size:13px; color:var(--muted);">Очки:</span>
+          <span class="score-val" id="snake-score">0</span>
+          <span style="color:var(--muted); font-size:13px; margin-left:6px;">Рекорд:</span>
+          <span style="color:#63ffa2;" id="snake-best">0</span>
+        </div>
+        <button class="btn-small" onclick="resetSnake()">↻</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="snake-wrap">
+      <canvas id="snakeCanvas" class="snake-canvas"></canvas>
+      <div class="hint-bar" id="snake-hint">Управление: стрелки или WASD • Собирай яблоки и ставь рекорды</div>
+
+      <div class="dpad">
+        <div></div>
+        <button type="button" onclick="setSnakeDir(0, -1)">▲</button>
+        <div></div>
+        <button type="button" onclick="setSnakeDir(-1, 0)">◀</button>
+        <button type="button" onclick="setSnakeDir(0, 1)">▼</button>
+        <button type="button" onclick="setSnakeDir(1, 0)">▶</button>
+      </div>
+
+      <div id="snake-over-modal" class="modal-overlay">
+        <div class="modal-card">
+          <h2>Игра окончена</h2>
+          <p>Твой счёт: <strong id="snake-final-score" style="color:#ffd166;">0</strong></p>
+          <button class="play-btn snake-btn" onclick="resetSnake()">Сыграть ещё раз</button>
         </div>
       </div>
     </div>
   </section>
 
   <script>
-    const hubScreen = document.getElementById('hub-screen');
-    const gameScreen = document.getElementById('game-screen');
-    const canvas = document.getElementById('hockeyCanvas');
-    const ctx = canvas.getContext('2d');
-
-    let isGameOpen = false;
-    let animId = null;
-
-    function openGame() {
-      hubScreen.style.display = 'none';
-      gameScreen.style.display = 'flex';
-      isGameOpen = true;
-      resizeAll();
-      resetMatch();
-      if (!animId) loop();
-    }
-
-    function backToHub() {
-      isGameOpen = false;
-      gameScreen.style.display = 'none';
-      hubScreen.style.display = 'block';
-    }
-
-    // ================= ТЕМЫ НА ВЕСЬ ФОН =================
+    // ================= ОБЩИЕ ТЕМЫ И НАВИГАЦИЯ =================
     const THEMES = {
-      neon: {
-        bodyClass: 'theme-neon',
-        tableBg: 'rgba(9, 16, 29, 0.72)',
-        line: 'rgba(0, 229, 255, 0.28)',
-        p1: '#00e5ff',
-        p2: '#ff2e88',
-        puck: '#ffffff',
-        puckGlow: '#00e5ff'
-      },
-      spring: {
-        bodyClass: 'theme-spring',
-        tableBg: 'rgba(19, 51, 38, 0.72)',
-        line: 'rgba(255, 196, 214, 0.45)',
-        p1: '#38d39f',
-        p2: '#ff85a2',
-        puck: '#fff5f7',
-        puckGlow: '#ff85a2'
-      },
-      winter: {
-        bodyClass: 'theme-winter',
-        tableBg: 'rgba(14, 34, 56, 0.72)',
-        line: 'rgba(186, 230, 253, 0.45)',
-        p1: '#38bdf8',
-        p2: '#e2e8f0',
-        puck: '#f0f9ff',
-        puckGlow: '#7dd3fc'
-      },
-      chess: {
-        bodyClass: 'theme-chess',
-        tableBg: 'rgba(28, 28, 34, 0.82)',
-        line: 'rgba(212, 175, 55, 0.55)',
-        p1: '#f5f5f5',
-        p2: '#d4af37',
-        puck: '#111111',
-        puckGlow: '#d4af37'
-      }
+      neon: { bodyClass: 'theme-neon', tableBg: 'rgba(9, 16, 29, 0.78)', line: 'rgba(0, 229, 255, 0.28)', p1: '#00e5ff', p2: '#ff2e88', puck: '#ffffff', puckGlow: '#00e5ff', snakeHead: '#00f5d4', snakeBody: '#00bbf9', food: '#ff2e88' },
+      spring: { bodyClass: 'theme-spring', tableBg: 'rgba(19, 51, 38, 0.8)', line: 'rgba(255, 196, 214, 0.45)', p1: '#38d39f', p2: '#ff85a2', puck: '#fff5f7', puckGlow: '#ff85a2', snakeHead: '#ff85a2', snakeBody: '#38d39f', food: '#ffd166' },
+      winter: { bodyClass: 'theme-winter', tableBg: 'rgba(14, 34, 56, 0.8)', line: 'rgba(186, 230, 253, 0.45)', p1: '#38bdf8', p2: '#e2e8f0', puck: '#f0f9ff', puckGlow: '#7dd3fc', snakeHead: '#e0f2fe', snakeBody: '#38bdf8', food: '#fb7185' },
+      chess: { bodyClass: 'theme-chess', tableBg: 'rgba(28, 28, 34, 0.88)', line: 'rgba(212, 175, 55, 0.55)', p1: '#f5f5f5', p2: '#d4af37', puck: '#111111', puckGlow: '#d4af37', snakeHead: '#d4af37', snakeBody: '#e5e7eb', food: '#ef4444' }
     };
 
     let currentTheme = 'neon';
-    let bgParticles = [];
+    let activeGame = null; // 'hockey' | 'snake' | null
 
-    function initBgParticles() {
-      bgParticles = [];
-      const count = currentTheme === 'winter' ? 75 : currentTheme === 'spring' ? 45 : 30;
-      for (let i = 0; i < count; i++) {
-        bgParticles.push({
-          x: Math.random() * VW,
-          y: Math.random() * VH,
-          vx: (Math.random() - 0.5) * 0.9,
-          vy: 0.45 + Math.random() * 1.2,
-          r: 2.5 + Math.random() * 4,
-          a: Math.random() * Math.PI * 2,
-          va: (Math.random() - 0.5) * 0.05
-        });
-      }
-    }
+    const hubScreen = document.getElementById('hub-screen');
+    const hockeyScreen = document.getElementById('hockey-screen');
+    const snakeScreen = document.getElementById('snake-screen');
 
     function setTheme(themeKey) {
       currentTheme = themeKey;
       const t = THEMES[themeKey];
       document.body.className = t.bodyClass;
+      document.querySelectorAll('.theme-sync').forEach(sel => sel.value = themeKey);
       document.getElementById('score-bot').style.color = t.p1;
       document.getElementById('score-top').style.color = t.p2;
       initBgParticles();
+      if (activeGame === 'snake') drawSnake();
+    }
+
+    function openHockey() {
+      activeGame = 'hockey';
+      hubScreen.style.display = 'none';
+      snakeScreen.style.display = 'none';
+      hockeyScreen.style.display = 'flex';
+      resizeHockey();
+      resetHockeyMatch();
+      if (!hockeyAnimId) hockeyLoop();
+    }
+
+    function openSnake() {
+      activeGame = 'snake';
+      hubScreen.style.display = 'none';
+      hockeyScreen.style.display = 'none';
+      snakeScreen.style.display = 'flex';
+      resizeSnake();
+      resetSnake();
+    }
+
+    function backToHub() {
+      activeGame = null;
+      hockeyScreen.style.display = 'none';
+      snakeScreen.style.display = 'none';
+      if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+      hubScreen.style.display = 'block';
     }
 
     // ================= ЗВУКИ =================
@@ -551,149 +553,115 @@
           osc.frequency.exponentialRampToValueAtTime(80, now + 0.06);
           gain.gain.setValueAtTime(0.22, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
-          osc.start(now);
-          osc.stop(now + 0.07);
+          osc.start(now); osc.stop(now + 0.07);
         } else if (type === 'wall') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(180, now);
           osc.frequency.exponentialRampToValueAtTime(90, now + 0.05);
           gain.gain.setValueAtTime(0.12, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-          osc.start(now);
-          osc.stop(now + 0.06);
-        } else if (type === 'goal') {
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'eat') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(840, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+          osc.start(now); osc.stop(now + 0.11);
+        } else if (type === 'goal' || type === 'over') {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
+          osc.frequency.setValueAtTime(type === 'goal' ? 320 : 220, now);
+          osc.frequency.exponentialRampToValueAtTime(type === 'goal' ? 640 : 90, now + 0.25);
           gain.gain.setValueAtTime(0.16, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-          osc.start(now);
-          osc.stop(now + 0.36);
+          osc.start(now); osc.stop(now + 0.36);
         }
       } catch (e) {}
     }
 
-    // ================= РАЗМЕРЫ ЭКРАНА И СТОЛА =================
-    let VW = 1280, VH = 720;
-    let TX = 430, TY = 40, W = 420, H = 640;
-
+    // ================= ИГРА 1: АЭРОХОККЕЙ =================
+    const hCanvas = document.getElementById('hockeyCanvas');
+    const hCtx = hCanvas.getContext('2d');
+    let hockeyAnimId = null;
+    let VW = 1280, VH = 720, TX = 430, TY = 40, W = 420, H = 640;
     const WIN_SCORE = 7;
-    let mode = 'easy';
-    let scoreTop = 0;
-    let scoreBot = 0;
-    let matchOver = false;
-    let goalFreeze = 0;
-    let shake = 0;
-    let timeTick = 0;
-
-    // Параметры рандомного удара бота
-    let botAimOffset = 0;
-    let botAimTimer = 0;
-
+    let hMode = 'easy';
+    let scoreTop = 0, scoreBot = 0, hMatchOver = false, goalFreeze = 0, shake = 0, timeTick = 0;
+    let botAimOffset = 0, botAimTimer = 0;
     let puck = { x: 210, y: 320, vx: 0, vy: 0, r: 16 };
     let p1 = { x: 210, y: 540, r: 28, tx: 210, ty: 540, vx: 0, vy: 0 };
     let p2 = { x: 210, y: 100, r: 28, tx: 210, ty: 100, vx: 0, vy: 0 };
-    let particles = [];
+    let particles = [], bgParticles = [];
 
-    function setMode(newMode) {
-      mode = newMode;
-      ['easy', 'smart', 'pvp'].forEach(m => {
-        document.getElementById('mode-' + m).classList.toggle('active', m === mode);
-      });
-      document.getElementById('hint-text').textContent = mode === 'pvp'
-        ? 'На двоих: каждый управляет своей половиной стола!'
-        : 'Двигай нижнюю биту мышкой или пальцем • Первый до 7 голов побеждает';
-      resetMatch();
-    }
-
-    function resizeAll() {
-      const wrap = document.getElementById('canvas-wrap');
-      VW = canvas.width = wrap.clientWidth || window.innerWidth;
-      VH = canvas.height = wrap.clientHeight || (window.innerHeight - 52);
-
-      const availH = Math.max(340, VH - 64);
-      const availW = Math.max(240, VW - 32);
-      H = Math.min(720, availH);
-      W = Math.min(availW, H * 0.66);
-      TX = (VW - W) / 2;
-      TY = (VH - H) / 2 - 6;
-
-      puck.r = Math.max(12, W * 0.04);
-      p1.r = p2.r = Math.max(22, W * 0.072);
-      initBgParticles();
-      resetPositions();
-    }
-
-    window.addEventListener('resize', () => {
-      if (isGameOpen) resizeAll();
-    });
-
-    function resetPositions(scorer = 0) {
-      p1.x = p1.tx = W / 2;
-      p1.y = p1.ty = H - p1.r * 2.4;
-      p2.x = p2.tx = W / 2;
-      p2.y = p2.ty = p2.r * 2.4;
-
-      puck.x = W / 2;
-      puck.y = H / 2 + (scorer === 1 ? -40 : scorer === 2 ? 40 : 0);
-      puck.vx = 0;
-      puck.vy = 0;
-    }
-
-    function resetMatch() {
-      scoreTop = 0;
-      scoreBot = 0;
-      matchOver = false;
-      goalFreeze = 0;
-      particles = [];
-      document.getElementById('win-modal').style.display = 'none';
-      updateScoreHUD();
-      resetPositions();
-    }
-
-    function updateScoreHUD() {
-      document.getElementById('score-top').textContent = scoreTop;
-      document.getElementById('score-bot').textContent = scoreBot;
-    }
-
-    // ================= УПРАВЛЕНИЕ =================
-    function handlePointers(e) {
-      const rect = canvas.getBoundingClientRect();
-      if (e.touches) {
-        for (let i = 0; i < e.touches.length; i++) {
-          const t = e.touches[i];
-          const localX = (t.clientX - rect.left) - TX;
-          const localY = (t.clientY - rect.top) - TY;
-          if (localY >= H / 2) {
-            p1.tx = localX; p1.ty = localY;
-          } else if (mode === 'pvp') {
-            p2.tx = localX; p2.ty = localY;
-          }
-        }
-      } else {
-        const localX = (e.clientX - rect.left) - TX;
-        const localY = (e.clientY - rect.top) - TY;
-        p1.tx = localX;
-        p1.ty = Math.max(H / 2 + p1.r, localY);
+    function initBgParticles() {
+      bgParticles = [];
+      const count = currentTheme === 'winter' ? 75 : currentTheme === 'spring' ? 45 : 30;
+      for (let i = 0; i < count; i++) {
+        bgParticles.push({ x: Math.random() * VW, y: Math.random() * VH, vx: (Math.random() - 0.5) * 0.9, vy: 0.45 + Math.random() * 1.2, r: 2.5 + Math.random() * 4, a: Math.random() * Math.PI * 2, va: (Math.random() - 0.5) * 0.05 });
       }
     }
 
-    canvas.addEventListener('mousemove', handlePointers);
-    canvas.addEventListener('touchstart', e => { e.preventDefault(); handlePointers(e); }, { passive: false });
-    canvas.addEventListener('touchmove', e => { e.preventDefault(); handlePointers(e); }, { passive: false });
+    function setHockeyMode(newMode) {
+      hMode = newMode;
+      ['easy', 'smart', 'pvp'].forEach(m => document.getElementById('h-mode-' + m).classList.toggle('active', m === hMode));
+      document.getElementById('hockey-hint').textContent = hMode === 'pvp'
+        ? 'На двоих: каждый управляет своей половиной стола!'
+        : 'Двигай нижнюю биту мышкой или пальцем • Первый до 7 голов побеждает';
+      resetHockeyMatch();
+    }
+
+    function resizeHockey() {
+      const wrap = document.getElementById('hockey-wrap');
+      VW = hCanvas.width = wrap.clientWidth || window.innerWidth;
+      VH = hCanvas.height = wrap.clientHeight || (window.innerHeight - 52);
+      H = Math.min(720, Math.max(340, VH - 64));
+      W = Math.min(Math.max(240, VW - 32), H * 0.66);
+      TX = (VW - W) / 2;
+      TY = (VH - H) / 2 - 6;
+      puck.r = Math.max(12, W * 0.04);
+      p1.r = p2.r = Math.max(22, W * 0.072);
+      initBgParticles();
+      resetHockeyPositions();
+    }
+
+    function resetHockeyPositions(scorer = 0) {
+      p1.x = p1.tx = W / 2; p1.y = p1.ty = H - p1.r * 2.4;
+      p2.x = p2.tx = W / 2; p2.y = p2.ty = p2.r * 2.4;
+      puck.x = W / 2; puck.y = H / 2 + (scorer === 1 ? -40 : scorer === 2 ? 40 : 0);
+      puck.vx = 0; puck.vy = 0;
+    }
+
+    function resetHockeyMatch() {
+      scoreTop = 0; scoreBot = 0; hMatchOver = false; goalFreeze = 0; particles = [];
+      document.getElementById('hockey-win-modal').style.display = 'none';
+      document.getElementById('score-top').textContent = scoreTop;
+      document.getElementById('score-bot').textContent = scoreBot;
+      resetHockeyPositions();
+    }
+
+    function handleHockeyPointers(e) {
+      const rect = hCanvas.getBoundingClientRect();
+      if (e.touches) {
+        for (let i = 0; i < e.touches.length; i++) {
+          const t = e.touches[i];
+          const lx = (t.clientX - rect.left) - TX, ly = (t.clientY - rect.top) - TY;
+          if (ly >= H / 2) { p1.tx = lx; p1.ty = ly; }
+          else if (hMode === 'pvp') { p2.tx = lx; p2.ty = ly; }
+        }
+      } else {
+        p1.tx = (e.clientX - rect.left) - TX;
+        p1.ty = Math.max(H / 2 + p1.r, (e.clientY - rect.top) - TY);
+      }
+    }
+
+    hCanvas.addEventListener('mousemove', handleHockeyPointers);
+    hCanvas.addEventListener('touchstart', e => { e.preventDefault(); handleHockeyPointers(e); }, { passive: false });
+    hCanvas.addEventListener('touchmove', e => { e.preventDefault(); handleHockeyPointers(e); }, { passive: false });
 
     function spawnSparks(x, y, color, count = 14) {
       for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 5;
-        particles.push({
-          x: x + TX,
-          y: y + TY,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          life: 1,
-          color
-        });
+        const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 5;
+        particles.push({ x: x + TX, y: y + TY, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color });
       }
     }
 
@@ -702,331 +670,347 @@
       const t = (targetY - puck.y) / puck.vy;
       if (t <= 0 || t > 110) return W / 2;
       let predX = puck.x + puck.vx * t;
-      const minX = puck.r + 6;
-      const maxX = W - puck.r - 6;
-      const width = maxX - minX;
-      let rel = predX - minX;
-      let bounces = Math.floor(Math.abs(rel) / width);
-      let mod = ((rel % width) + width) % width;
+      const minX = puck.r + 6, maxX = W - puck.r - 6, width = maxX - minX;
+      let rel = predX - minX, bounces = Math.floor(Math.abs(rel) / width), mod = ((rel % width) + width) % width;
       if (bounces % 2 === 1) mod = width - mod;
       return minX + mod;
     }
 
-    // ================= ФИЗИКА =================
     function collidePaddle(pad, color, isBot = false) {
-      const dx = puck.x - pad.x;
-      const dy = puck.y - pad.y;
-      const dist = Math.hypot(dx, dy);
-      const minDist = puck.r + pad.r;
+      const dx = puck.x - pad.x, dy = puck.y - pad.y, dist = Math.hypot(dx, dy), minDist = puck.r + pad.r;
       if (dist < minDist && dist > 0) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        puck.x = pad.x + nx * minDist;
-        puck.y = pad.y + ny * minDist;
-
-        const rvx = puck.vx - pad.vx;
-        const rvy = puck.vy - pad.vy;
-        const speed = Math.max(6.0, Math.min(16, Math.hypot(rvx, rvy) * 0.85 + Math.hypot(pad.vx, pad.vy) * 0.4));
-
+        const nx = dx / dist, ny = dy / dist;
+        puck.x = pad.x + nx * minDist; puck.y = pad.y + ny * minDist;
+        const speed = Math.max(6.0, Math.min(16, Math.hypot(puck.vx - pad.vx, puck.vy - pad.vy) * 0.85 + Math.hypot(pad.vx, pad.vy) * 0.4));
         if (isBot && puck.y >= pad.y - 4) {
-          // Рандомный удар в сторону ворот игрока (всегда вниз, не в свои ворота)
-          const randomAngle = (Math.random() - 0.5) * 1.15; // от ~-33° до +33°
+          const randomAngle = (Math.random() - 0.5) * 1.15;
           puck.vx = Math.sin(randomAngle) * speed;
           puck.vy = Math.abs(Math.cos(randomAngle)) * speed;
-          botAimTimer = 0; // сразу меняем угол на следующий удар
+          botAimTimer = 0;
         } else {
-          puck.vx = nx * speed;
-          puck.vy = ny * speed;
+          puck.vx = nx * speed; puck.vy = ny * speed;
         }
-
         spawnSparks(puck.x - nx * puck.r, puck.y - ny * puck.r, color, 10);
         playSound('hit');
       }
     }
 
-    function update() {
+    function updateHockey() {
       timeTick += 0.03;
-
-      // Анимация фона по всему экрану
       bgParticles.forEach(a => {
-        a.x += a.vx + Math.sin(timeTick + a.a) * 0.4;
-        a.y += a.vy;
-        a.a += a.va;
+        a.x += a.vx + Math.sin(timeTick + a.a) * 0.4; a.y += a.vy; a.a += a.va;
         if (a.y > VH + 12) { a.y = -12; a.x = Math.random() * VW; }
-        if (a.x < -12) a.x = VW + 12;
-        if (a.x > VW + 12) a.x = -12;
+        if (a.x < -12) a.x = VW + 12; if (a.x > VW + 12) a.x = -12;
       });
-
-      if (!isGameOpen || matchOver) return;
+      if (activeGame !== 'hockey' || hMatchOver) return;
       if (shake > 0) shake *= 0.85;
 
-      // Периодически меняем смещение удара бота
       botAimTimer--;
-      if (botAimTimer <= 0) {
-        botAimOffset = (Math.random() - 0.5) * (p2.r * 1.4);
-        botAimTimer = 25 + Math.floor(Math.random() * 35);
-      }
+      if (botAimTimer <= 0) { botAimOffset = (Math.random() - 0.5) * (p2.r * 1.4); botAimTimer = 25 + Math.floor(Math.random() * 35); }
 
-      // Игрок 1
       const prev1x = p1.x, prev1y = p1.y;
       p1.tx = Math.max(p1.r + 6, Math.min(W - p1.r - 6, p1.tx));
       p1.ty = Math.max(H / 2 + p1.r + 4, Math.min(H - p1.r - 6, p1.ty));
-      p1.x += (p1.tx - p1.x) * 0.42;
-      p1.y += (p1.ty - p1.y) * 0.42;
-      p1.vx = p1.x - prev1x;
-      p1.vy = p1.y - prev1y;
+      p1.x += (p1.tx - p1.x) * 0.42; p1.y += (p1.ty - p1.y) * 0.42;
+      p1.vx = p1.x - prev1x; p1.vy = p1.y - prev1y;
 
-      // Бот / Игрок 2
       const prev2x = p2.x, prev2y = p2.y;
-      if (mode === 'easy' || mode === 'smart') {
-        const homeY = p2.r * 2.1;
-        const speedFactor = mode === 'easy' ? 0.08 : 0.16;
-        let targetX = W / 2;
-        let targetY = homeY;
-
+      if (hMode !== 'pvp') {
+        const homeY = p2.r * 2.1, sf = hMode === 'easy' ? 0.08 : 0.16;
+        let targetX = W / 2, targetY = homeY;
         if (puck.y < H * 0.5) {
-          // Шайба на половине бота
-          if (puck.y < p2.y) {
-            // Шайба ЗА СПИНОЙ бота — обходим её сбоку, чтобы не забить автогол
-            targetX = puck.x < W / 2 ? puck.x + p2.r * 1.6 : puck.x - p2.r * 1.6;
-            targetY = Math.max(p2.r + 6, puck.y - p2.r * 0.9);
-          } else {
-            // Бьём по шайбе с рандомным смещением в сторону игрока
-            targetX = puck.x + botAimOffset * 0.35;
-            targetY = Math.min(H * 0.45, puck.y + 4);
-          }
+          if (puck.y < p2.y) { targetX = puck.x < W / 2 ? puck.x + p2.r * 1.6 : puck.x - p2.r * 1.6; targetY = Math.max(p2.r + 6, puck.y - p2.r * 0.9); }
+          else { targetX = puck.x + botAimOffset * 0.35; targetY = Math.min(H * 0.45, puck.y + 4); }
         } else if (puck.vy < -0.5) {
-          // Защита: перекрываем траекторию летящей к воротам шайбы
-          const predX = predictPuckX(homeY + 10);
-          targetX = Math.max(W * 0.25, Math.min(W * 0.75, predX));
-          targetY = homeY + 8;
+          targetX = Math.max(W * 0.25, Math.min(W * 0.75, predictPuckX(homeY + 10))); targetY = homeY + 8;
         } else {
-          // Возвращаемся к центру ворот для защиты
-          targetX = W / 2 + (puck.x - W / 2) * 0.3;
-          targetY = homeY;
+          targetX = W / 2 + (puck.x - W / 2) * 0.3; targetY = homeY;
         }
-
-        p2.tx += (targetX - p2.tx) * speedFactor;
-        p2.ty += (targetY - p2.ty) * speedFactor;
+        p2.tx += (targetX - p2.tx) * sf; p2.ty += (targetY - p2.ty) * sf;
       }
-
       p2.tx = Math.max(p2.r + 8, Math.min(W - p2.r - 8, p2.tx));
       p2.ty = Math.max(p2.r + 8, Math.min(H / 2 - p2.r - 6, p2.ty));
-      p2.x += (p2.tx - p2.x) * 0.36;
-      p2.y += (p2.ty - p2.y) * 0.36;
-      p2.vx = p2.x - prev2x;
-      p2.vy = p2.y - prev2y;
+      p2.x += (p2.tx - p2.x) * 0.36; p2.y += (p2.ty - p2.y) * 0.36;
+      p2.vx = p2.x - prev2x; p2.vy = p2.y - prev2y;
 
       const t = THEMES[currentTheme];
-
-      if (goalFreeze > 0) {
-        goalFreeze--;
-        if (goalFreeze === 0) resetPositions();
-      } else {
-        puck.x += puck.vx;
-        puck.y += puck.vy;
-        puck.vx *= 0.992;
-        puck.vy *= 0.992;
-
-        if (puck.x - puck.r < 6) {
-          puck.x = puck.r + 6;
-          puck.vx = Math.abs(puck.vx) * 0.92;
-          spawnSparks(puck.x - puck.r, puck.y, t.p1, 6);
-          playSound('wall');
-        } else if (puck.x + puck.r > W - 6) {
-          puck.x = W - puck.r - 6;
-          puck.vx = -Math.abs(puck.vx) * 0.92;
-          spawnSparks(puck.x + puck.r, puck.y, t.p1, 6);
-          playSound('wall');
-        }
-
-        const goalW = W * 0.38;
-        const goalL = (W - goalW) / 2;
-        const goalR = (W + goalW) / 2;
-
+      if (goalFreeze > 0) { if (--goalFreeze === 0) resetHockeyPositions(); }
+      else {
+        puck.x += puck.vx; puck.y += puck.vy; puck.vx *= 0.992; puck.vy *= 0.992;
+        if (puck.x - puck.r < 6) { puck.x = puck.r + 6; puck.vx = Math.abs(puck.vx) * 0.92; playSound('wall'); }
+        else if (puck.x + puck.r > W - 6) { puck.x = W - puck.r - 6; puck.vx = -Math.abs(puck.vx) * 0.92; playSound('wall'); }
+        const goalW = W * 0.38, goalL = (W - goalW) / 2, goalR = (W + goalW) / 2;
         if (puck.y - puck.r < 6) {
-          if (puck.x > goalL && puck.x < goalR) {
-            scoreBot++;
-            handleGoal(t.p1);
-          } else {
-            puck.y = puck.r + 6;
-            puck.vy = Math.abs(puck.vy) * 0.92;
-            playSound('wall');
-          }
+          if (puck.x > goalL && puck.x < goalR) { scoreBot++; handleGoal(t.p1); }
+          else { puck.y = puck.r + 6; puck.vy = Math.abs(puck.vy) * 0.92; playSound('wall'); }
         }
         if (puck.y + puck.r > H - 6) {
-          if (puck.x > goalL && puck.x < goalR) {
-            scoreTop++;
-            handleGoal(t.p2);
-          } else {
-            puck.y = H - puck.r - 6;
-            puck.vy = -Math.abs(puck.vy) * 0.92;
-            playSound('wall');
-          }
+          if (puck.x > goalL && puck.x < goalR) { scoreTop++; handleGoal(t.p2); }
+          else { puck.y = H - puck.r - 6; puck.vy = -Math.abs(puck.vy) * 0.92; playSound('wall'); }
         }
-
         collidePaddle(p1, t.p1, false);
-        collidePaddle(p2, t.p2, mode !== 'pvp');
+        collidePaddle(p2, t.p2, hMode !== 'pvp');
       }
-
       for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.life -= 0.04;
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.04;
         if (pt.life <= 0) particles.splice(i, 1);
       }
     }
 
     function handleGoal(color) {
-      updateScoreHUD();
-      spawnSparks(puck.x, puck.y, color, 28);
-      shake = 10;
-      playSound('goal');
+      document.getElementById('score-top').textContent = scoreTop;
+      document.getElementById('score-bot').textContent = scoreBot;
+      spawnSparks(puck.x, puck.y, color, 28); shake = 10; playSound('goal');
       if (scoreBot >= WIN_SCORE || scoreTop >= WIN_SCORE) {
-        matchOver = true;
-        document.getElementById('win-title').textContent = scoreBot >= WIN_SCORE ? 'Ты победил! 🎉' : 'Соперник победил!';
-        document.getElementById('win-desc').textContent = `Итоговый счёт: ${scoreTop} : ${scoreBot}`;
-        document.getElementById('win-modal').style.display = 'flex';
-      } else {
-        goalFreeze = 45;
-      }
+        hMatchOver = true;
+        document.getElementById('hockey-win-title').textContent = scoreBot >= WIN_SCORE ? 'Ты победил! 🎉' : 'Соперник победил!';
+        document.getElementById('hockey-win-desc').textContent = `Итоговый счёт: ${scoreTop} : ${scoreBot}`;
+        document.getElementById('hockey-win-modal').style.display = 'flex';
+      } else goalFreeze = 45;
     }
 
-    // ================= ОТРИСОВКА НА ВЕСЬ ЭКРАН =================
-    function draw() {
+    function drawHockey() {
       const t = THEMES[currentTheme];
-      ctx.clearRect(0, 0, VW, VH);
-
-      // Фоновая анимация по всему экрану
+      hCtx.clearRect(0, 0, VW, VH);
       bgParticles.forEach(a => {
-        if (currentTheme === 'winter') {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.beginPath();
-          ctx.arc(a.x, a.y, a.r * 0.75, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (currentTheme === 'spring') {
-          ctx.save();
-          ctx.translate(a.x, a.y);
-          ctx.rotate(a.a);
-          ctx.fillStyle = 'rgba(255, 182, 208, 0.65)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, a.r * 1.5, a.r * 0.75, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        } else if (currentTheme === 'chess') {
-          ctx.strokeStyle = `rgba(212, 175, 55, ${0.14 + 0.08 * Math.sin(timeTick + a.a)})`;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(a.x, a.y, a.r * 3, a.r * 3);
-        } else {
-          ctx.fillStyle = `rgba(0, 229, 255, ${0.16 + 0.1 * Math.sin(timeTick + a.a)})`;
-          ctx.beginPath();
-          ctx.arc(a.x, a.y, a.r * 0.7, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        if (currentTheme === 'winter') { hCtx.fillStyle = 'rgba(255,255,255,0.55)'; hCtx.beginPath(); hCtx.arc(a.x, a.y, a.r * 0.75, 0, Math.PI * 2); hCtx.fill(); }
+        else if (currentTheme === 'spring') { hCtx.save(); hCtx.translate(a.x, a.y); hCtx.rotate(a.a); hCtx.fillStyle = 'rgba(255,182,208,0.65)'; hCtx.beginPath(); hCtx.ellipse(0, 0, a.r * 1.5, a.r * 0.75, 0, 0, Math.PI * 2); hCtx.fill(); hCtx.restore(); }
+        else if (currentTheme === 'chess') { hCtx.strokeStyle = `rgba(212,175,55,${0.14 + 0.08 * Math.sin(timeTick + a.a)})`; hCtx.lineWidth = 1.5; hCtx.strokeRect(a.x, a.y, a.r * 3, a.r * 3); }
+        else { hCtx.fillStyle = `rgba(0,229,255,${0.16 + 0.1 * Math.sin(timeTick + a.a)})`; hCtx.beginPath(); hCtx.arc(a.x, a.y, a.r * 0.7, 0, Math.PI * 2); hCtx.fill(); }
       });
-
-      // Сам стол
-      ctx.save();
-      const sx = shake > 0.3 ? (Math.random() - 0.5) * shake : 0;
-      const sy = shake > 0.3 ? (Math.random() - 0.5) * shake : 0;
-      ctx.translate(TX + sx, TY + sy);
-
-      ctx.fillStyle = t.tableBg;
-      ctx.beginPath();
-      ctx.roundRect(0, 0, W, H, 18);
-      ctx.fill();
-
+      hCtx.save();
+      hCtx.translate(TX + (shake > 0.3 ? (Math.random() - 0.5) * shake : 0), TY + (shake > 0.3 ? (Math.random() - 0.5) * shake : 0));
+      hCtx.fillStyle = t.tableBg; hCtx.beginPath(); hCtx.roundRect(0, 0, W, H, 18); hCtx.fill();
       if (currentTheme === 'chess') {
-        const size = W / 8;
-        const rows = Math.ceil(H / size);
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < 8; c++) {
-            const isLight = (r + c) % 2 === 0;
-            const pulse = 0.03 * Math.sin(timeTick + r * 0.6 + c * 0.6);
-            ctx.fillStyle = isLight ? `rgba(255,255,255,${0.08 + pulse})` : `rgba(0,0,0,${0.25 - pulse})`;
-            ctx.fillRect(c * size, r * size, size, size);
-          }
+        const size = W / 8, rows = Math.ceil(H / size);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < 8; c++) {
+          hCtx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.25)';
+          hCtx.fillRect(c * size, r * size, size, size);
+        }
+      }
+      hCtx.strokeStyle = t.line; hCtx.lineWidth = 3; hCtx.strokeRect(4, 4, W - 8, H - 8);
+      hCtx.beginPath(); hCtx.moveTo(0, H / 2); hCtx.lineTo(W, H / 2); hCtx.stroke();
+      hCtx.beginPath(); hCtx.arc(W / 2, H / 2, W * 0.14, 0, Math.PI * 2); hCtx.stroke();
+      const goalW = W * 0.38, goalL = (W - goalW) / 2;
+      hCtx.fillStyle = t.p2; hCtx.fillRect(goalL, 0, goalW, 5);
+      hCtx.fillStyle = t.p1; hCtx.fillRect(goalL, H - 5, goalW, 5);
+      hCtx.shadowBlur = 18; hCtx.shadowColor = t.puckGlow; hCtx.fillStyle = t.puck;
+      hCtx.beginPath(); hCtx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2); hCtx.fill(); hCtx.shadowBlur = 0;
+      const drawPad = (p, c) => {
+        hCtx.shadowBlur = 18; hCtx.shadowColor = c; hCtx.fillStyle = c; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); hCtx.fill(); hCtx.shadowBlur = 0;
+        hCtx.fillStyle = '#0b1220'; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r * 0.62, 0, Math.PI * 2); hCtx.fill();
+        hCtx.fillStyle = c; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r * 0.34, 0, Math.PI * 2); hCtx.fill();
+      };
+      drawPad(p1, t.p1); drawPad(p2, t.p2);
+      hCtx.restore();
+      particles.forEach(pt => { hCtx.globalAlpha = Math.max(0, pt.life); hCtx.fillStyle = pt.color; hCtx.beginPath(); hCtx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); hCtx.fill(); });
+      hCtx.globalAlpha = 1;
+    }
+
+    function hockeyLoop() {
+      updateHockey();
+      if (activeGame === 'hockey') drawHockey();
+      hockeyAnimId = requestAnimationFrame(hockeyLoop);
+    }
+
+    // ================= ИГРА 2: ЗМЕЙКА PRO =================
+    const sCanvas = document.getElementById('snakeCanvas');
+    const sCtx = sCanvas.getContext('2d');
+    const GRID = 20;
+    let cellSize = 24;
+    let sMode = 'classic'; // 'classic' | 'nowrap' | 'speed' | 'walls'
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 15, y: 10 };
+    let walls = [];
+    let snakeScore = 0;
+    let snakeSpeedMs = 140;
+    let snakeTimer = null;
+    let snakeOver = false;
+
+    function getSnakeBestKey() { return `arcade_snake_best_${sMode}`; }
+
+    function updateSnakeHUD() {
+      document.getElementById('snake-score').textContent = snakeScore;
+      document.getElementById('snake-best').textContent = localStorage.getItem(getSnakeBestKey()) || 0;
+    }
+
+    function resizeSnake() {
+      const wrap = document.getElementById('snake-wrap');
+      const maxSize = Math.min(wrap.clientWidth - 28, wrap.clientHeight - 40, 560);
+      cellSize = Math.max(14, Math.floor(maxSize / GRID));
+      sCanvas.width = sCanvas.height = cellSize * GRID;
+    }
+
+    function setSnakeMode(newMode) {
+      sMode = newMode;
+      ['classic', 'nowrap', 'speed', 'walls'].forEach(m => {
+        document.getElementById('s-mode-' + m).classList.toggle('active-snake', m === sMode);
+      });
+      resetSnake();
+    }
+
+    function buildWalls() {
+      walls = [];
+      if (sMode !== 'walls') return;
+      for (let i = 4; i <= 7; i++) walls.push({ x: i, y: 5 });
+      for (let i = 12; i <= 15; i++) walls.push({ x: i, y: 14 });
+      for (let i = 6; i <= 9; i++) walls.push({ x: 14, y: i });
+      for (let i = 10; i <= 13; i++) walls.push({ x: 5, y: i });
+    }
+
+    function spawnFood() {
+      let valid = false;
+      while (!valid) {
+        food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+        valid = !snake.some(s => s.x === food.x && s.y === food.y) && !walls.some(w => w.x === food.x && w.y === food.y);
+      }
+    }
+
+    function resetSnake() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      snakeScore = 0;
+      snakeOver = false;
+      snakeSpeedMs = sMode === 'speed' ? 115 : 140;
+      document.getElementById('snake-over-modal').style.display = 'none';
+      buildWalls();
+      spawnFood();
+      updateSnakeHUD();
+      if (snakeTimer) clearInterval(snakeTimer);
+      snakeTimer = setInterval(stepSnake, snakeSpeedMs);
+      drawSnake();
+    }
+
+    function setSnakeDir(dx, dy) {
+      if (snakeOver) return;
+      if (dir.x === -dx && dir.y === -dy) return;
+      nextDir = { x: dx, y: dy };
+    }
+
+    window.addEventListener('keydown', e => {
+      if (activeGame !== 'snake') return;
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') setSnakeDir(0, -1);
+      else if (k === 'arrowdown' || k === 's') setSnakeDir(0, 1);
+      else if (k === 'arrowleft' || k === 'a') setSnakeDir(-1, 0);
+      else if (k === 'arrowright' || k === 'd') setSnakeDir(1, 0);
+    });
+
+    // Свайпы для телефона
+    let touchStartX = 0, touchStartY = 0;
+    sCanvas.addEventListener('touchstart', e => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    sCanvas.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.hypot(dx, dy) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) setSnakeDir(dx > 0 ? 1 : -1, 0);
+      else setSnakeDir(0, dy > 0 ? 1 : -1);
+    }, { passive: true });
+
+    function stepSnake() {
+      if (activeGame !== 'snake' || snakeOver) return;
+      dir = nextDir;
+      let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      if (sMode === 'nowrap') {
+        if (head.x < 0) head.x = GRID - 1;
+        if (head.x >= GRID) head.x = 0;
+        if (head.y < 0) head.y = GRID - 1;
+        if (head.y >= GRID) head.y = 0;
+      } else {
+        if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+          return endSnake();
         }
       }
 
-      ctx.strokeStyle = t.line;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(4, 4, W - 8, H - 8);
+      if (snake.some(s => s.x === head.x && s.y === head.y) || walls.some(w => w.x === head.x && w.y === head.y)) {
+        return endSnake();
+      }
 
-      ctx.beginPath();
-      ctx.moveTo(0, H / 2);
-      ctx.lineTo(W, H / 2);
-      ctx.stroke();
+      snake.unshift(head);
 
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, W * 0.14 + Math.sin(timeTick) * 1.5, 0, Math.PI * 2);
-      ctx.stroke();
+      if (head.x === food.x && head.y === food.y) {
+        snakeScore += (sMode === 'speed' ? 2 : 1);
+        const best = Number(localStorage.getItem(getSnakeBestKey()) || 0);
+        if (snakeScore > best) localStorage.setItem(getSnakeBestKey(), snakeScore);
+        updateSnakeHUD();
+        playSound('eat');
+        spawnFood();
 
-      const goalW = W * 0.38;
-      const goalL = (W - goalW) / 2;
+        if (sMode === 'speed' && snakeSpeedMs > 55) {
+          snakeSpeedMs = Math.max(55, snakeSpeedMs - 5);
+          clearInterval(snakeTimer);
+          snakeTimer = setInterval(stepSnake, snakeSpeedMs);
+        }
+      } else {
+        snake.pop();
+      }
 
-      ctx.fillStyle = t.p2 + '40';
-      ctx.fillRect(goalL, 0, goalW, 10);
-      ctx.fillStyle = t.p2;
-      ctx.fillRect(goalL, 0, goalW, 4);
+      drawSnake();
+    }
 
-      ctx.fillStyle = t.p1 + '40';
-      ctx.fillRect(goalL, H - 10, goalW, 10);
-      ctx.fillStyle = t.p1;
-      ctx.fillRect(goalL, H - 4, goalW, 4);
+    function endSnake() {
+      snakeOver = true;
+      clearInterval(snakeTimer);
+      playSound('over');
+      document.getElementById('snake-final-score').textContent = snakeScore;
+      document.getElementById('snake-over-modal').style.display = 'flex';
+    }
 
-      // Шайба
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = t.puckGlow;
-      ctx.fillStyle = t.puck;
-      ctx.beginPath();
-      ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
+    function drawSnake() {
+      const t = THEMES[currentTheme];
+      sCtx.fillStyle = t.tableBg;
+      sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
 
-      // Биты
-      drawPaddle(p1.x, p1.y, p1.r, t.p1, '#0b1220');
-      drawPaddle(p2.x, p2.y, p2.r, t.p2, '#0b1220');
+      // Сетка
+      sCtx.strokeStyle = t.line;
+      sCtx.globalAlpha = 0.28;
+      sCtx.lineWidth = 1;
+      for (let i = 0; i <= GRID; i++) {
+        sCtx.beginPath(); sCtx.moveTo(i * cellSize, 0); sCtx.lineTo(i * cellSize, sCanvas.height); sCtx.stroke();
+        sCtx.beginPath(); sCtx.moveTo(0, i * cellSize); sCtx.lineTo(sCanvas.width, i * cellSize); sCtx.stroke();
+      }
+      sCtx.globalAlpha = 1;
 
-      ctx.restore();
-
-      // Искры поверх всего экрана
-      particles.forEach(pt => {
-        ctx.globalAlpha = Math.max(0, pt.life);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+      // Препятствия
+      sCtx.fillStyle = '#64748b';
+      walls.forEach(w => {
+        sCtx.beginPath();
+        sCtx.roundRect(w.x * cellSize + 2, w.y * cellSize + 2, cellSize - 4, cellSize - 4, 5);
+        sCtx.fill();
       });
-      ctx.globalAlpha = 1;
+
+      // Яблоко
+      sCtx.shadowBlur = 14;
+      sCtx.shadowColor = t.food;
+      sCtx.fillStyle = t.food;
+      sCtx.beginPath();
+      sCtx.arc(food.x * cellSize + cellSize / 2, food.y * cellSize + cellSize / 2, cellSize * 0.38, 0, Math.PI * 2);
+      sCtx.fill();
+      sCtx.shadowBlur = 0;
+
+      // Змейка
+      snake.forEach((seg, idx) => {
+        sCtx.fillStyle = idx === 0 ? t.snakeHead : t.snakeBody;
+        sCtx.shadowBlur = idx === 0 ? 12 : 0;
+        sCtx.shadowColor = t.snakeHead;
+        sCtx.beginPath();
+        sCtx.roundRect(seg.x * cellSize + 2, seg.y * cellSize + 2, cellSize - 4, cellSize - 4, 6);
+        sCtx.fill();
+      });
+      sCtx.shadowBlur = 0;
     }
 
-    function drawPaddle(x, y, r, color, innerBg) {
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = color;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-
-      ctx.fillStyle = innerBg;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.62, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function loop() {
-      update();
-      draw();
-      animId = requestAnimationFrame(loop);
-    }
+    window.addEventListener('resize', () => {
+      if (activeGame === 'hockey') resizeHockey();
+      else if (activeGame === 'snake') { resizeSnake(); drawSnake(); }
+    });
   </script>
 </body>
 </html>
