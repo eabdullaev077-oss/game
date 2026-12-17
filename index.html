@@ -2,155 +2,403 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Неоновая Змейка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON ARCADE — Игровой портал</title>
 <style>
-  * { box-sizing: border-box; user-select: none; margin: 0; font-family: system-ui, sans-serif; }
-  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at bottom, #1b2735, #090a0f); color: #fff; gap: 20px; }
-  .box { position: relative; border-radius: 14px; border: 2px solid #00f2fe44; box-shadow: 0 0 30px #00f2fe22; overflow: hidden; background: #05060a; }
-  canvas { display: block; }
-  .hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #00f2fe; pointer-events: none; }
-  .menu { position: absolute; inset: 0; background: #090a0fd9; backdrop-filter: blur(5px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
-  .hide { display: none !important; }
-  h1 { font-size: 28px; background: linear-gradient(90deg, #00f2fe, #4facfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; }
-  input, button { width: 210px; padding: 10px; border-radius: 8px; border: 1px solid #00f2fe; background: #00f2fe1a; color: #fff; font-size: 15px; font-weight: bold; text-align: center; cursor: pointer; transition: .2s; }
-  button:hover { background: #00f2fe; color: #090a0f; box-shadow: 0 0 15px #00f2fe; }
-  .hard { border-color: #ff2a6d; background: #ff2a6d1a; }
-  .hard:hover { background: #ff2a6d; color: #fff; box-shadow: 0 0 15px #ff2a6d; }
-  .side { width: 250px; background: #14192dcc; border: 1px solid #ffffff1a; border-radius: 14px; padding: 16px; }
-  h2 { font-size: 18px; color: #ffd700; margin-bottom: 12px; border-bottom: 1px solid #ffffff1a; padding-bottom: 8px; }
-  li { display: flex; justify-content: space-between; padding: 8px; margin-bottom: 6px; background: #ffffff0d; border-radius: 6px; font-size: 13px; }
-  li:first-child { border: 1px solid #ffd70066; background: #ffd7001a; }
-  .tag { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: #00f2fe33; color: #00f2fe; margin-left: 5px; }
-  .hint { margin-top: 14px; font-size: 12px; color: #8892b0; line-height: 1.4; }
+  :root {
+    --bg: #070811;
+    --panel: rgba(16, 20, 38, 0.78);
+    --border: rgba(0, 243, 255, 0.22);
+    --cyan: #00f3ff;
+    --pink: #ff007f;
+    --purple: #9d4edd;
+    --gold: #ffd166;
+    --text: #e8ecf8;
+    --muted: #8a94b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #141936 0%, var(--bg) 55%, #04050a 100%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Навигация */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 5%;
+    background: rgba(7, 8, 17, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 25px rgba(0, 243, 255, 0.35);
+  }
+
+  nav { display: flex; gap: 24px; }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: 0.25s;
+  }
+  nav a:hover, nav a.active {
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
+  }
+
+  /* Контейнер */
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* Hero секция */
+  .hero {
+    text-align: center;
+    padding: 36px 20px 44px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.07), rgba(255, 0, 127, 0.07));
+    border: 1px solid var(--border);
+    margin-bottom: 36px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero h1 {
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .hero p {
+    color: var(--muted);
+    max-width: 620px;
+    margin: 0 auto 24px;
+    line-height: 1.5;
+  }
+
+  .btn-glow {
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(90deg, var(--cyan), #3a86ff);
+    color: #050711;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .btn-glow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.75);
+  }
+
+  /* Основная сетка: Игра + Рейтинг */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255, 0, 127, 0.2);
+    color: var(--pink);
+    border: 1px solid rgba(255, 0, 127, 0.4);
+  }
+
+  /* Панель управления игрой */
+  .game-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  select, .btn-small {
+    background: rgba(10, 13, 26, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .btn-small:hover { border-color: var(--cyan); }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    background: rgba(6, 8, 18, 0.75);
+    padding: 10px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .hud span b { color: var(--cyan); }
+  .hud span.lives b { color: var(--pink); }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    box-shadow: inset 0 0 30px rgba(0, 243, 255, 0.1);
+    background: #05060d;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 14, 0.82);
+    backdrop-filter: blur(5px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    transition: opacity 0.25s;
+  }
+
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h2 { font-size: 1.8rem; margin-bottom: 8px; color: var(--cyan); }
+  .overlay p { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+
+  /* Рейтинг игр */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: rgba(6, 8, 18, 0.7);
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px;
+    text-align: center;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+    transition: 0.2s;
+  }
+
+  .tab.active {
+    background: rgba(0, 243, 255, 0.16);
+    color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+  }
+
+  .rating-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+  .rating-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: 0.2s;
+  }
+
+  .rating-item:hover {
+    border-color: rgba(0, 243, 255, 0.3);
+    background: rgba(0, 243, 255, 0.05);
+  }
+
+  .rank {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    margin-right: 12px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .rank-1 { background: rgba(255, 209, 102, 0.2); color: var(--gold); border: 1px solid var(--gold); }
+  .rank-2 { background: rgba(200, 210, 230, 0.2); color: #dce3f2; border: 1px solid #dce3f2; }
+  .rank-3 { background: rgba(205, 127, 50, 0.2); color: #e09f5a; border: 1px solid #e09f5a; }
+
+  .item-info { display: flex; align-items: center; }
+  .item-name { font-weight: 600; font-size: 0.95rem; }
+  .item-sub { font-size: 0.78rem; color: var(--muted); }
+  .item-score { font-weight: 800; color: var(--cyan); font-size: 0.95rem; }
+
+  /* Каталог мини-игр внизу */
+  .catalog-title {
+    margin: 44px 0 20px;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .game-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+
+  .game-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--pink);
+  }
+
+  .game-card h3 { margin-bottom: 8px; font-size: 1.1rem; }
+  .game-card p { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; line-height: 1.45; }
+
+  .stars { color: var(--gold); font-size: 0.9rem; font-weight: 700; }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
 </style>
 </head>
 <body>
 
-<div class="box" id="box">
-  <div class="hud"><span>СЧЁТ: <b id="sc">0</b></span><span id="md"></span></div>
-  <canvas id="c" width="420" height="420"></canvas>
-  <div class="menu" id="mStart">
-    <h1>Неоновая Змейка</h1>
-    <input id="name" placeholder="Ваше имя" maxlength="10" value="Игрок">
-    <button onclick="start('easy')">Лёгкий (без стен)</button>
-    <button onclick="start('norm')">Обычный</button>
-    <button class="hard" onclick="start('hard')">Хардкор 🔥</button>
-  </div>
-  <div class="menu hide" id="mOver">
-    <h1 style="background:linear-gradient(90deg,#ff2a6d,#ff7eb3);-webkit-background-clip:text">Игра окончена</h1>
-    <p>Результат: <b id="fSc" style="color:#ffd700;font-size:20px">0</b></p>
-    <button onclick="mOver.classList.add('hide');mStart.classList.remove('hide')">В меню</button>
-  </div>
-</div>
+<header>
+  <div class="logo">NEON ARCADE</div>
+  <nav>
+    <a href="#play" class="active">Игра дня</a>
+    <a href="#ratings">Рейтинг</a>
+    <a href="#catalog">Каталог</a>
+  </nav>
+</header>
 
-<div class="side">
-  <h2>🏆 Топ-5 игроков</h2>
-  <ul id="lb" style="list-style:none;padding:0"></ul>
-  <div class="hint">Управление: ⬆️ ⬇️ ⬅️ ➡️ или WASD.<br>В «Лёгком» можно проходить сквозь стены. В «Хардкоре» высокая скорость и красные бомбы 💣!</div>
-</div>
+<div class="container">
+  <section class="hero">
+    <h1>Киберпанк-аркады нового поколения</h1>
+    <p>Играй прямо в браузере без установки. Разбивай неоновые блоки в «Неоновом Рикошете», ставь рекорды и поднимайся в рейтинге портала.</p>
+    <a href="#play" class="btn-glow">Играть сейчас</a>
+  </section>
 
-<script>
-const ctx = c.getContext('2d'), G = 20, T = 21, MODES = {
-  easy: { n: 'Лёгкий', sp: 130, wrap: 1 },
-  norm: { n: 'Обычный', sp: 100 },
-  hard: { n: 'Хардкор', sp: 70, bombs: 1 }
-};
-let mode = 'norm', score = 0, play = 0, snake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
-let food = {}, bombs = [], pts = [], last = 0;
+  <div class="main-grid" id="play">
+    <!-- Блок с игрой -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          Неоновый Рикошет <span class="badge">ХИТ</span>
+        </div>
+        <div class="game-controls">
+          <select id="difficulty">
+            <option value="easy">Лёгкий</option>
+            <option value="normal" selected>Нормальный</option>
+            <option value="hard">Хардкор</option>
+          </select>
+          <button class="btn-small" id="restartBtn">Рестарт</button>
+        </div>
+      </div>
 
-onkeydown = e => {
-  const k = e.key.toLowerCase();
-  if ((k == 'arrowup' || k == 'w' || k == 'ц') && dir.y == 0) nextDir = { x: 0, y: -1 };
-  if ((k == 'arrowdown' || k == 's' || k == 'ы') && dir.y == 0) nextDir = { x: 0, y: 1 };
-  if ((k == 'arrowleft' || k == 'a' || k == 'ф') && dir.x == 0) nextDir = { x: -1, y: 0 };
-  if ((k == 'arrowright' || k == 'd' || k == 'в') && dir.x == 0) nextDir = { x: 1, y: 0 };
-};
+      <div class="hud">
+        <span>ОЧКИ: <b id="scoreVal">0</b></span>
+        <span>РЕКОРД: <b id="bestVal">0</b></span>
+        <span class="lives">ЖИЗНИ: <b id="livesVal">3</b></span>
+      </div>
 
-function start(m) {
-  mode = m; score = 0; play = 1; pts = []; bombs = [];
-  snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
-  dir = nextDir = { x: 1, y: 0 };
-  sc.innerText = 0; md.innerText = MODES[m].n;
-  mStart.classList.add('hide'); mOver.classList.add('hide');
-  spawnFood();
-  if (MODES[m].bombs) for (let i = 0; i < 4; i++) spawnBomb();
-}
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="760" height="460"></canvas>
+        <div class="overlay" id="overlay">
+          <h2 id="overlayTitle">НЕОНОВЫЙ РИКОШЕТ</h2>
+          <p id="overlayDesc">Управляй платформой мышью или клавишами A / D (стрелками)</p>
+          <button class="btn-glow" id="startBtn">Запустить игру</button>
+        </div>
+      </div>
+    </div>
 
-const rndCell = () => ({ x: Math.floor(Math.random() * T), y: Math.floor(Math.random() * T) });
-const busy = p => snake.some(s => s.x == p.x && s.y == p.y) || bombs.some(b => b.x == p.x && b.y == p.y) || (food.x == p.x && food.y == p.y);
+    <!-- Блок рейтинга -->
+    <div class="card" id="ratings">
+      <div class="card-header">
+        <div class="card-title">Рейтинг портала</div>
+      </div>
 
-function spawnFood() { do { food = rndCell(); } while (busy(food)); }
-function spawnBomb() { let b; do { b = rndCell(); } while (busy(b) || Math.hypot(b.x - snake[0].x, b.y - snake[0].y) < 4); bombs.push(b); }
-
-const boom = (x, y, col) => pts.push(...Array.from({ length: 16 }, () => ({ x: x * G + 10, y: y * G + 10, vx: (Math.random() - .5) * 6, vy: (Math.random() - .5) * 6, l: 1, col })));
-const shake = () => { box.style.transform = 'translate(4px,4px)'; setTimeout(() => box.style.transform = '', 80); };
-
-function save() {
-  if (!score) return;
-  let d = JSON.parse(localStorage.getItem('snk_lb') || '[]');
-  d.push({ n: name.value.trim() || 'Аноним', s: score, m: MODES[mode].n });
-  localStorage.setItem('snk_lb', JSON.stringify(d.sort((a, b) => b.s - a.s).slice(0, 5)));
-  renderLB();
-}
-
-function renderLB() {
-  let d = JSON.parse(localStorage.getItem('snk_lb') || '[{"n":"Питон","s":12,"m":"Обычный"},{"n":"Уж","s":6,"m":"Лёгкий"}]');
-  lb.innerHTML = d.map((x, i) => `<li><span>${i + 1}. <b>${x.n}</b><span class="tag">${x.m}</span></span><b>${x.s}</b></li>`).join('');
-}
-
-function die() {
-  play = 0; shake(); boom(snake[0].x, snake[0].y, '#ff2a6d');
-  fSc.innerText = score; save(); mOver.classList.remove('hide');
-}
-
-function step() {
-  dir = nextDir;
-  let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-
-  if (MODES[mode].wrap) {
-    head.x = (head.x + T) % T; head.y = (head.y + T) % T;
-  } else if (head.x < 0 || head.x >= T || head.y < 0 || head.y >= T) return die();
-
-  if (snake.some(s => s.x == head.x && s.y == head.y) || bombs.some(b => b.x == head.x && b.y == head.y)) return die();
-
-  snake.unshift(head);
-  if (head.x == food.x && head.y == food.y) {
-    score++; sc.innerText = score; boom(food.x, food.y, '#ffd700'); spawnFood();
-    if (MODES[mode].bombs && score % 3 == 0) spawnBomb();
-  } else snake.pop();
-}
-
-function loop(t) {
-  if (play && t - last > Math.max(40, MODES[mode].sp - score * 1.5)) { last = t; step(); }
-
-  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, 420, 420);
-  // Сетка
-  ctx.strokeStyle = '#ffffff08';
-  for (let i = 0; i <= 420; i += G) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 420); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(420, i); ctx.stroke(); }
-
-  // Еда
-  ctx.shadowBlur = 15; ctx.shadowColor = ctx.fillStyle = '#ffd700';
-  ctx.beginPath(); ctx.arc(food.x * G + 10, food.y * G + 10, 7, 0, 7); ctx.fill();
-
-  // Бомбы
-  ctx.shadowColor = ctx.fillStyle = '#ff2a6d';
-  bombs.forEach(b => { ctx.beginPath(); ctx.arc(b.x * G + 10, b.y * G + 10, 8, 0, 7); ctx.fill(); });
-
-  // Змейка
-  snake.forEach((s, i) => {
-    ctx.shadowBlur = i ? 8 : 16; ctx.shadowColor = '#00f2fe';
-    ctx.fillStyle = i ? `hsl(${185 + i * 2}, 100%, 50%)` : '#fff';
-    ctx.beginPath(); ctx.roundRect(s.x * G + 1, s.y * G + 1, G - 2, G - 2, 5); ctx.fill();
-  });
-
-  // Частицы
-  ctx.shadowBlur = 0;
-  pts.forEach((pt, i) => { pt.x += pt.vx; pt.y += pt.vy; if ((pt.l -= .04) <= 0) pts.splice(i, 1); ctx.globalAlpha = pt.l; ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 3, 3); });
-  ctx.globalAlpha = 1;
-
-  requestAnimationFrame(loop);
-}
-renderLB(); requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+      <div class="tabs">
