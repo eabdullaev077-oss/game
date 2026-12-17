@@ -1,184 +1,141 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Ловец звёзд</title>
-    <style>
-        body {
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            background-color: #1a1a2e;
-            color: white;
-            font-family: Arial, sans-serif;
-            overflow: hidden;
-        }
-        canvas {
-            background-color: #16213e;
-            border: 3px solid #0f3460;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-        }
-        #ui {
-            margin-bottom: 10px;
-            font-size: 24px;
-            display: flex;
-            gap: 30px;
-        }
-        button {
-            margin-top: 15px;
-            padding: 10px 25px;
-            font-size: 18px;
-            cursor: pointer;
-            background-color: #e94560;
-            color: white;
-            border: none;
-            border-radius: 5px;
-        }
-        button:hover {
-            background-color: #ff2e63;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Ловец звёзд</title>
+<style>
+  * { box-sizing: border-box; user-select: none; margin: 0; font-family: system-ui, sans-serif; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at bottom, #1b2735, #090a0f); color: #fff; gap: 20px; }
+  .box { position: relative; border-radius: 14px; border: 2px solid #00f2fe44; box-shadow: 0 0 30px #00f2fe22; overflow: hidden; background: #05060a; }
+  canvas { display: block; cursor: none; }
+  .hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #00f2fe; pointer-events: none; }
+  .menu { position: absolute; inset: 0; background: #090a0fd9; backdrop-filter: blur(5px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+  .hide { display: none !important; }
+  h1 { font-size: 28px; background: linear-gradient(90deg, #00f2fe, #4facfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; }
+  input, button { width: 210px; padding: 10px; border-radius: 8px; border: 1px solid #00f2fe; background: #00f2fe1a; color: #fff; font-size: 15px; font-weight: bold; text-align: center; cursor: pointer; transition: .2s; }
+  button:hover { background: #00f2fe; color: #090a0f; box-shadow: 0 0 15px #00f2fe; }
+  .hard { border-color: #ff2a6d; background: #ff2a6d1a; }
+  .hard:hover { background: #ff2a6d; color: #fff; box-shadow: 0 0 15px #ff2a6d; }
+  .side { width: 250px; background: #14192dcc; border: 1px solid #ffffff1a; border-radius: 14px; padding: 16px; }
+  h2 { font-size: 18px; color: #ffd700; margin-bottom: 12px; border-bottom: 1px solid #ffffff1a; padding-bottom: 8px; }
+  li { display: flex; justify-content: space-between; padding: 8px; margin-bottom: 6px; background: #ffffff0d; border-radius: 6px; font-size: 13px; }
+  li:first-child { border: 1px solid #ffd70066; background: #ffd7001a; }
+  .tag { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: #00f2fe33; color: #00f2fe; margin-left: 5px; }
+  .hint { margin-top: 14px; font-size: 12px; color: #8892b0; line-height: 1.4; }
+</style>
 </head>
 <body>
 
-    <div id="ui">
-        <div>Счёт: <span id="score">0</span></div>
-        <div>Жизни: <span id="lives">3</span></div>
-    </div>
+<div class="box" id="box">
+  <div class="hud"><span>СЧЁТ: <b id="sc">0</b></span><span id="lv"></span></div>
+  <canvas id="c" width="420" height="540"></canvas>
+  <div class="menu" id="mStart">
+    <h1>Ловец звёзд</h1>
+    <input id="name" placeholder="Ваше имя" maxlength="10" value="Игрок">
+    <button onclick="start('easy')">Лёгкий</button>
+    <button onclick="start('norm')">Обычный</button>
+    <button class="hard" onclick="start('hard')">Хардкор 🔥</button>
+  </div>
+  <div class="menu hide" id="mOver">
+    <h1 style="background:linear-gradient(90deg,#ff2a6d,#ff7eb3);-webkit-background-clip:text">Игра окончена</h1>
+    <p>Результат: <b id="fSc" style="color:#ffd700;font-size:20px">0</b></p>
+    <button onclick="mOver.classList.add('hide');mStart.classList.remove('hide')">В меню</button>
+  </div>
+</div>
 
-    <canvas id="gameCanvas" width="400" height="500"></canvas>
-    <button onclick="resetGame()">Начать заново</button>
+<div class="side">
+  <h2>🏆 Топ-5 игроков</h2>
+  <ul id="lb" style="list-style:none;padding:0"></ul>
+  <div class="hint">Управление: мышь или ⬅️ ➡️ / A D.<br>Ловите ⭐, в Хардкоре берегитесь ☄️!</div>
+</div>
 
-    <script>
-        const canvas = document.getElementById("gameCanvas");
-        const ctx = canvas.getContext("2d");
-        const scoreEl = document.getElementById("score");
-        const livesEl = document.getElementById("lives");
+<script>
+const ctx = c.getContext('2d'), MODES = {
+  easy: { n: 'Лёгкий', l: 5, s: 2.5, inc: .12, w: 100 },
+  norm: { n: 'Обычный', l: 3, s: 3.5, inc: .2, w: 80 },
+  hard: { n: 'Хардкор', l: 1, s: 4.5, inc: .28, w: 65, m: 1 }
+};
+let mode = 'norm', score = 0, lives = 3, play = 0, pts = [], items = [], p = { x: 170, y: 500, w: 80, h: 12, dx: 0 };
+let bg = Array.from({ length: 50 }, () => ({ x: Math.random() * 420, y: Math.random() * 540, r: Math.random() * 2 + .5, s: Math.random() * .7 + .2 }));
 
-        let score = 0;
-        let lives = 3;
-        let gameOver = false;
+onkeydown = e => p.dx = ['ArrowLeft','a','ф'].includes(e.key) ? -8 : ['ArrowRight','d','в'].includes(e.key) ? 8 : p.dx;
+onkeyup = () => p.dx = 0;
+c.onmousemove = e => play && (p.x = e.clientX - c.getBoundingClientRect().left - p.w / 2);
 
-        // Игрок (платформа)
-        const player = {
-            x: 160,
-            y: 460,
-            width: 80,
-            height: 15,
-            speed: 7,
-            dx: 0
-        };
+function start(m) {
+  mode = m; score = 0; lives = MODES[m].l; p.w = MODES[m].w; p.x = (420 - p.w) / 2;
+  pts = []; items = []; play = 1; hud();
+  mStart.classList.add('hide'); mOver.classList.add('hide');
+  spawn('star');
+  if (MODES[m].m) setTimeout(() => play && spawn('meteor'), 1200);
+}
 
-        // Падающий объект (звезда)
-        const star = {
-            x: Math.random() * 370 + 15,
-            y: 0,
-            radius: 12,
-            speed: 3
-        };
+const spawn = t => items.push({ t, x: Math.random() * 380 + 20, y: -15, r: t == 'star' ? 14 : 15, s: MODES[mode].s + score * MODES[mode].inc + (t == 'meteor'), a: 0 });
+const boom = (x, y, col) => pts.push(...Array.from({ length: 15 }, () => ({ x, y, vx: (Math.random() - .5) * 7, vy: (Math.random() - .5) * 7, l: 1, col })));
+const shake = () => { box.style.transform = 'translate(4px,4px)'; setTimeout(() => box.style.transform = '', 80); };
+const hud = () => { sc.innerText = score; lv.innerText = '❤️'.repeat(Math.max(0, lives)); };
 
-        // Управление клавиатурой
-        document.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "ф") player.dx = -player.speed;
-            if (e.key === "ArrowRight" || e.key === "d" || e.key === "в") player.dx = player.speed;
-        });
+function drawStar(cx, cy, r, a) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    let rad = i % 2 ? r / 2 : r, ang = a + i * Math.PI / 5;
+    ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+  }
+  ctx.closePath(); ctx.fill();
+}
 
-        document.addEventListener("keyup", () => {
-            player.dx = 0;
-        });
+function save() {
+  if (!score) return;
+  let d = JSON.parse(localStorage.getItem('sc_lb') || '[]');
+  d.push({ n: name.value.trim() || 'Аноним', s: score, m: MODES[mode].n });
+  localStorage.setItem('sc_lb', JSON.stringify(d.sort((a, b) => b.s - a.s).slice(0, 5)));
+  renderLB();
+}
 
-        // Управление мышью
-        canvas.addEventListener("mousemove", (e) => {
-            const rect = canvas.getBoundingClientRect();
-            player.x = e.clientX - rect.left - player.width / 2;
-        });
+function renderLB() {
+  let d = JSON.parse(localStorage.getItem('sc_lb') || '[{"n":"Космонавт","s":15,"m":"Обычный"},{"n":"Новичок","s":8,"m":"Лёгкий"}]');
+  lb.innerHTML = d.map((x, i) => `<li><span>${i + 1}. <b>${x.n}</b><span class="tag">${x.m}</span></span><b>${x.s}</b></li>`).join('');
+}
 
-        function update() {
-            if (gameOver) return;
+function loop() {
+  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, 420, 540);
+  bg.forEach(s => { s.y = (s.y + s.s) % 540; ctx.fillStyle = '#ffffff88'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); });
+  pts.forEach((pt, i) => { pt.x += pt.vx; pt.y += pt.vy; if ((pt.l -= .03) <= 0) pts.splice(i, 1); ctx.globalAlpha = pt.l; ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 3, 3); });
+  ctx.globalAlpha = 1;
 
-            // Движение игрока
-            player.x += player.dx;
-            if (player.x < 0) player.x = 0;
-            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+  if (play) {
+    p.x = Math.max(0, Math.min(420 - p.w, p.x + p.dx));
+    let g = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+    g.addColorStop(0, '#00f2fe'); g.addColorStop(.5, '#fff'); g.addColorStop(1, '#4facfe');
+    ctx.shadowBlur = 15; ctx.shadowColor = '#00f2fe'; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill();
 
-            // Движение звезды
-            star.y += star.speed;
+    for (let i = items.length - 1; i >= 0; i--) {
+      let it = items[i]; it.y += it.s; it.a += .05;
+      ctx.shadowBlur = 18; ctx.shadowColor = ctx.fillStyle = it.t == 'star' ? '#ffd700' : '#ff2a6d';
+      if (it.t == 'star') drawStar(it.x, it.y, it.r, it.a);
+      else { ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fill(); }
 
-            // Проверка столкновения (поймал звезду)
-            if (
-                star.y + star.radius > player.y &&
-                star.x > player.x &&
-                star.x < player.x + player.width
-            ) {
-                score++;
-                scoreEl.innerText = score;
-                star.speed += 0.2; // Ускоряем игру
-                resetStar();
-            }
+      let hit = it.y + it.r >= p.y && it.y - it.r <= p.y + p.h && it.x + it.r >= p.x && it.x - it.r <= p.x + p.w;
+      if (hit || it.y - it.r > 540) {
+        items.splice(i, 1);
+        if (hit && it.t == 'star') {
+          score++; boom(it.x, it.y, '#ffd700'); spawn('star');
+          if (MODES[mode].m && items.filter(x => x.t == 'meteor').length < 2 && Math.random() > .4) spawn('meteor');
+        } else if ((hit && it.t == 'meteor') || (!hit && it.t == 'star')) {
+          lives--; shake(); if (hit) boom(it.x, it.y, '#ff2a6d');
+          if (lives > 0) spawn(it.t);
+        } else if (!hit && it.t == 'meteor') spawn('meteor');
 
-            // Звезда упала мимо
-            if (star.y - star.radius > canvas.height) {
-                lives--;
-                livesEl.innerText = lives;
-                if (lives <= 0) {
-                    gameOver = true;
-                } else {
-                    resetStar();
-                }
-            }
-        }
-
-        function resetStar() {
-            star.y = 0;
-            star.x = Math.random() * (canvas.width - 30) + 15;
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Рисуем игрока
-            ctx.fillStyle = "#4ecca3";
-            ctx.fillRect(player.x, player.y, player.width, player.height);
-
-            // Рисуем звезду (жёлтый круг)
-            ctx.beginPath();
-            ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-            ctx.fillStyle = "#ffd369";
-            ctx.fill();
-            ctx.closePath();
-
-            // Экран проигрыша
-            if (gameOver) {
-                ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = "white";
-                ctx.font = "30px Arial";
-                ctx.textAlign = "center";
-                ctx.fillText("Игра окончена!", canvas.width / 2, canvas.height / 2);
-            }
-        }
-
-        function loop() {
-            update();
-            draw();
-            requestAnimationFrame(loop);
-        }
-
-        function resetGame() {
-            score = 0;
-            lives = 3;
-            star.speed = 3;
-            gameOver = false;
-            scoreEl.innerText = score;
-            livesEl.innerText = lives;
-            resetStar();
-        }
-
-        loop();
-    </script>
+        hud();
+        if (lives <= 0) { play = 0; fSc.innerText = score; save(); mOver.classList.remove('hide'); }
+      }
+    }
+    ctx.shadowBlur = 0;
+  }
+  requestAnimationFrame(loop);
+}
+renderLB(); loop();
+</script>
 </body>
 </html>
