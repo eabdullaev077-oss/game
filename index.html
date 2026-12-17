@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ловец звёзд</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #1a1a2e;
+            color: white;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            background-color: #16213e;
+            border: 3px solid #0f3460;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        #ui {
+            margin-bottom: 10px;
+            font-size: 24px;
+            display: flex;
+            gap: 30px;
+        }
+        button {
+            margin-top: 15px;
+            padding: 10px 25px;
+            font-size: 18px;
+            cursor: pointer;
+            background-color: #e94560;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #ff2e63;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <div>Счёт: <span id="score">0</span></div>
+        <div>Жизни: <span id="lives">3</span></div>
+    </div>
+
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+    <button onclick="resetGame()">Начать заново</button>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+        const livesEl = document.getElementById("lives");
+
+        let score = 0;
+        let lives = 3;
+        let gameOver = false;
+
+        // Игрок (платформа)
+        const player = {
+            x: 160,
+            y: 460,
+            width: 80,
+            height: 15,
+            speed: 7,
+            dx: 0
+        };
+
+        // Падающий объект (звезда)
+        const star = {
+            x: Math.random() * 370 + 15,
+            y: 0,
+            radius: 12,
+            speed: 3
+        };
+
+        // Управление клавиатурой
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "ф") player.dx = -player.speed;
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "в") player.dx = player.speed;
+        });
+
+        document.addEventListener("keyup", () => {
+            player.dx = 0;
+        });
+
+        // Управление мышью
+        canvas.addEventListener("mousemove", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            player.x = e.clientX - rect.left - player.width / 2;
+        });
+
+        function update() {
+            if (gameOver) return;
+
+            // Движение игрока
+            player.x += player.dx;
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+            // Движение звезды
+            star.y += star.speed;
+
+            // Проверка столкновения (поймал звезду)
+            if (
+                star.y + star.radius > player.y &&
+                star.x > player.x &&
+                star.x < player.x + player.width
+            ) {
+                score++;
+                scoreEl.innerText = score;
+                star.speed += 0.2; // Ускоряем игру
+                resetStar();
+            }
+
+            // Звезда упала мимо
+            if (star.y - star.radius > canvas.height) {
+                lives--;
+                livesEl.innerText = lives;
+                if (lives <= 0) {
+                    gameOver = true;
+                } else {
+                    resetStar();
+                }
+            }
+        }
+
+        function resetStar() {
+            star.y = 0;
+            star.x = Math.random() * (canvas.width - 30) + 15;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Рисуем игрока
+            ctx.fillStyle = "#4ecca3";
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Рисуем звезду (жёлтый круг)
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffd369";
+            ctx.fill();
+            ctx.closePath();
+
+            // Экран проигрыша
+            if (gameOver) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "white";
+                ctx.font = "30px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("Игра окончена!", canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function resetGame() {
+            score = 0;
+            lives = 3;
+            star.speed = 3;
+            gameOver = false;
+            scoreEl.innerText = score;
+            livesEl.innerText = lives;
+            resetStar();
+        }
+
+        loop();
+    </script>
+</body>
+</html>
