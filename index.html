@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Arcade Hub — Аэрохоккей & Змейка</title>
+  <title>Arcade Hub — Retro Аэрохоккей & Змейка</title>
   <style>
     :root {
       --bg-dark: #090c14;
@@ -11,6 +11,7 @@
       --accent: #00e5ff;
       --accent2: #ff2e88;
       --snake-accent: #38d39f;
+      --retro-gold: #ffd166;
       --text: #f3f6ff;
       --muted: #8f9bb8;
       --border: rgba(255, 255, 255, 0.1);
@@ -38,6 +39,36 @@
     body.theme-winter { background: radial-gradient(circle at 50% 20%, #1c4670 0%, #081526 72%); }
     body.theme-chess { background: radial-gradient(circle at 50% 20%, #343026 0%, #111114 72%); }
 
+    /* Ностальгический ЭЛТ / CRT слой */
+    .crt-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.24) 3px,
+          rgba(0, 0, 0, 0.24) 4px
+        ),
+        radial-gradient(circle at center, transparent 62%, rgba(0, 0, 0, 0.52) 100%);
+      animation: crtFlicker 6s infinite;
+    }
+
+    body.crt-enabled .crt-overlay {
+      display: block;
+    }
+
+    @keyframes crtFlicker {
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 1; }
+      52% { opacity: 0.88; }
+      54% { opacity: 0.96; }
+    }
+
     /* ================= ГЛАВНАЯ СТРАНИЦА (HUB) ================= */
     #hub-screen {
       max-width: 1080px;
@@ -57,14 +88,14 @@
       display: inline-block;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(0, 229, 255, 0.12);
-      color: var(--accent);
+      background: rgba(255, 209, 102, 0.14);
+      color: var(--retro-gold);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       margin-bottom: 14px;
-      border: 1px solid rgba(0, 229, 255, 0.25);
+      border: 1px solid rgba(255, 209, 102, 0.35);
     }
 
     .hub-header h1 {
@@ -72,13 +103,21 @@
       font-weight: 800;
       letter-spacing: -0.02em;
       margin-bottom: 10px;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.18);
     }
 
     .hub-header p {
       color: var(--muted);
       font-size: 1.05rem;
-      max-width: 560px;
-      margin: 0 auto;
+      max-width: 580px;
+      margin: 0 auto 18px;
+    }
+
+    .hub-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .games-grid {
@@ -185,7 +224,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 14px;
-      background: rgba(9, 12, 20, 0.72);
+      background: rgba(9, 12, 20, 0.78);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       z-index: 10;
@@ -215,6 +254,7 @@
     .btn-small:hover { background: rgba(255, 255, 255, 0.16); }
     .btn-small.active { background: var(--accent); border-color: var(--accent); color: #041019; }
     .btn-small.active-snake { background: var(--snake-accent); border-color: var(--snake-accent); color: #041912; }
+    .btn-small.retro-on { background: var(--retro-gold); border-color: var(--retro-gold); color: #1a1303; }
 
     .theme-select {
       background: rgba(255, 255, 255, 0.1);
@@ -235,15 +275,16 @@
       gap: 12px;
       font-size: 16px;
       font-weight: 800;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.4);
       padding: 4px 14px;
       border-radius: 999px;
       border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
     }
 
     .score-p1 { color: var(--accent); }
     .score-p2 { color: var(--accent2); }
-    .score-val { color: #ffd166; }
+    .score-val { color: var(--retro-gold); }
 
     .canvas-wrap {
       position: relative;
@@ -271,7 +312,7 @@
       bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.6);
       backdrop-filter: blur(8px);
       padding: 6px 16px;
       border-radius: 999px;
@@ -316,7 +357,7 @@
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(6, 9, 16, 0.78);
+      background: rgba(6, 9, 16, 0.8);
       backdrop-filter: blur(8px);
       align-items: center;
       justify-content: center;
@@ -339,23 +380,30 @@
 </head>
 <body class="theme-neon">
 
+  <!-- Слой ностальгического ЭЛТ-монитора -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
   <!-- ================= ГЛАВНАЯ СТРАНИЦА ================= -->
   <main id="hub-screen">
     <header class="hub-header">
-      <div class="hub-badge">Arcade Hub</div>
+      <div class="hub-badge">Retro Arcade Hub</div>
       <h1>Игровой портал</h1>
-      <p>Выбирай игру и играй прямо в браузере. Все игры работают без установки на ПК и телефонах!</p>
+      <p>Классические аркады в современном исполнении: плавные анимации, ретро-звуки и ЭЛТ-эффект по желанию.</p>
+      <div class="hub-controls">
+        <button class="btn-small retro-toggle" type="button" onclick="toggleCrt()">📺 ЭЛТ-экран: Выкл</button>
+        <button class="btn-small sound-toggle" type="button" onclick="toggleSound()">🔊 Звук: Вкл</button>
+      </div>
     </header>
 
     <section class="games-grid">
       <article class="game-card active" onclick="openHockey()">
         <div class="card-cover cover-hockey">
           🏒
-          <span class="card-status ready">Готово</span>
+          <span class="card-status ready">Retro</span>
         </div>
         <div class="card-body">
           <h3>Неоновый Аэрохоккей Pro</h3>
-          <p>Умный бот с рандомными ударами и защитой ворот, 4 стиля на весь экран и режим на двоих!</p>
+          <p>Световые следы шайбы, вспышки ворот при голе, умный бот с рандомными ударами, 4 темы и режим на двоих.</p>
           <button class="play-btn" type="button">Играть</button>
         </div>
       </article>
@@ -363,11 +411,11 @@
       <article class="game-card active snake-card" onclick="openSnake()">
         <div class="card-cover cover-snake">
           🐍
-          <span class="card-status ready">Плавная</span>
+          <span class="card-status ready">Classic+</span>
         </div>
         <div class="card-body">
           <h3>Змейка Pro</h3>
-          <p>Плавное скольжение на 60 FPS, живые глаза и язык, анимации поедания, 4 режима и рекорды.</p>
+          <p>Плавное скольжение, живая голова с глазами и языком, волна после еды, 4 режима и таблица рекордов.</p>
           <button class="play-btn snake-btn" type="button">Играть</button>
         </div>
       </article>
@@ -400,6 +448,7 @@
           <option value="winter">❄️ Зима</option>
           <option value="chess">♟️ Шахматы</option>
         </select>
+        <button class="btn-small retro-toggle" type="button" onclick="toggleCrt()">📺 ЭЛТ</button>
       </div>
       <div class="topbar-right">
         <div class="scoreboard">
@@ -440,6 +489,7 @@
           <option value="winter">❄️ Зима</option>
           <option value="chess">♟️ Шахматы</option>
         </select>
+        <button class="btn-small retro-toggle" type="button" onclick="toggleCrt()">📺 ЭЛТ</button>
       </div>
       <div class="topbar-right">
         <div class="scoreboard">
@@ -467,8 +517,8 @@
 
       <div id="snake-over-modal" class="modal-overlay">
         <div class="modal-card">
-          <h2>Игра окончена</h2>
-          <p>Твой счёт: <strong id="snake-final-score" style="color:#ffd166;">0</strong></p>
+          <h2>GAME OVER</h2>
+          <p>Твой счёт: <strong id="snake-final-score" style="color:var(--retro-gold);">0</strong></p>
           <button class="play-btn snake-btn" onclick="resetSnake()">Сыграть ещё раз</button>
         </div>
       </div>
@@ -476,7 +526,28 @@
   </section>
 
   <script>
-    // ================= ОБЩИЕ ТЕМЫ И НАВИГАЦИЯ =================
+    // ================= НАСТРОЙКИ ЭЛТ, ЗВУКА И ТЕМ =================
+    let crtEnabled = false;
+    let soundEnabled = true;
+
+    function toggleCrt() {
+      crtEnabled = !crtEnabled;
+      document.body.classList.toggle('crt-enabled', crtEnabled);
+      document.querySelectorAll('.retro-toggle').forEach(btn => {
+        btn.classList.toggle('retro-on', crtEnabled);
+        if (btn.closest('#hub-screen')) {
+          btn.textContent = crtEnabled ? '📺 ЭЛТ-экран: Вкл' : '📺 ЭЛТ-экран: Выкл';
+        }
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.querySelectorAll('.sound-toggle').forEach(btn => {
+        btn.textContent = soundEnabled ? '🔊 Звук: Вкл' : '🔇 Звук: Выкл';
+      });
+    }
+
     const THEMES = {
       neon: { bodyClass: 'theme-neon', tableBg: 'rgba(9, 16, 29, 0.82)', line: 'rgba(0, 229, 255, 0.28)', p1: '#00e5ff', p2: '#ff2e88', puck: '#ffffff', puckGlow: '#00e5ff', snakeHead: '#00f5d4', snakeBody: '#00bbf9', snakePattern: '#9bf6ff', food: '#ff2e88' },
       spring: { bodyClass: 'theme-spring', tableBg: 'rgba(19, 51, 38, 0.84)', line: 'rgba(255, 196, 214, 0.45)', p1: '#38d39f', p2: '#ff85a2', puck: '#fff5f7', puckGlow: '#ff85a2', snakeHead: '#ff758f', snakeBody: '#38b000', snakePattern: '#9ef01a', food: '#ffb703' },
@@ -496,7 +567,8 @@
     function setTheme(themeKey) {
       currentTheme = themeKey;
       const t = THEMES[themeKey];
-      document.body.className = t.bodyClass;
+      document.body.classList.remove('theme-neon', 'theme-spring', 'theme-winter', 'theme-chess');
+      document.body.classList.add(t.bodyClass);
       document.querySelectorAll('.theme-sync').forEach(sel => sel.value = themeKey);
       document.getElementById('score-bot').style.color = t.p1;
       document.getElementById('score-top').style.color = t.p2;
@@ -538,7 +610,7 @@
         lastFrameTime = now;
         if (activeGame === 'hockey') {
           updateHockey();
-          drawHockey();
+          drawHockey(now);
         } else if (activeGame === 'snake') {
           updateSnake(dt, now);
           drawSnake(now);
@@ -548,11 +620,12 @@
       rafId = requestAnimationFrame(tick);
     }
 
-    // ================= ЗВУКИ =================
+    // ================= РЕТРО-СИНТЕЗАТОР ЗВУКОВ =================
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
 
     function playSound(type) {
+      if (!soundEnabled) return;
       try {
         if (!audioCtx) audioCtx = new AudioCtx();
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -563,33 +636,43 @@
         const now = audioCtx.currentTime;
 
         if (type === 'hit') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(80, now + 0.06);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
-          osc.start(now); osc.stop(now + 0.07);
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.055);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.06);
+          osc.start(now); osc.stop(now + 0.065);
         } else if (type === 'wall') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(180, now);
-          osc.frequency.exponentialRampToValueAtTime(90, now + 0.05);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-          osc.start(now); osc.stop(now + 0.06);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.05);
+          osc.start(now); osc.stop(now + 0.055);
         } else if (type === 'eat') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(480, now);
-          osc.frequency.exponentialRampToValueAtTime(860, now + 0.11);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-          osc.start(now); osc.stop(now + 0.13);
-        } else if (type === 'goal' || type === 'over') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.045); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.09); // G5
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+        } else if (type === 'goal') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.08);
+          osc.frequency.setValueAtTime(659.25, now + 0.16);
+          osc.frequency.setValueAtTime(880, now + 0.24);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.4);
+          osc.start(now); osc.stop(now + 0.42);
+        } else if (type === 'over') {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(type === 'goal' ? 320 : 220, now);
-          osc.frequency.exponentialRampToValueAtTime(type === 'goal' ? 640 : 90, now + 0.25);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-          osc.start(now); osc.stop(now + 0.36);
+          osc.frequency.setValueAtTime(293.66, now);
+          osc.frequency.linearRampToValueAtTime(146.83, now + 0.35);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + 0.38);
+          osc.start(now); osc.stop(now + 0.4);
         }
       } catch (e) {}
     }
@@ -600,9 +683,10 @@
     let VW = 1280, VH = 720, TX = 430, TY = 40, W = 420, H = 640;
     const WIN_SCORE = 7;
     let hMode = 'easy';
-    let scoreTop = 0, scoreBot = 0, hMatchOver = false, goalFreeze = 0, shake = 0, timeTick = 0;
+    let scoreTop = 0, scoreBot = 0, hMatchOver = false, goalFreeze = 0, shake = 0, timeTick = 0, goalFlash = 0, goalFlashColor = '#00e5ff';
     let botAimOffset = 0, botAimTimer = 0;
     let puck = { x: 210, y: 320, vx: 0, vy: 0, r: 16 };
+    let puckTrail = [];
     let p1 = { x: 210, y: 540, r: 28, tx: 210, ty: 540, vx: 0, vy: 0 };
     let p2 = { x: 210, y: 100, r: 28, tx: 210, ty: 100, vx: 0, vy: 0 };
     let particles = [], bgParticles = [];
@@ -643,10 +727,11 @@
       p2.x = p2.tx = W / 2; p2.y = p2.ty = p2.r * 2.4;
       puck.x = W / 2; puck.y = H / 2 + (scorer === 1 ? -40 : scorer === 2 ? 40 : 0);
       puck.vx = 0; puck.vy = 0;
+      puckTrail = [];
     }
 
     function resetHockeyMatch() {
-      scoreTop = 0; scoreBot = 0; hMatchOver = false; goalFreeze = 0; particles = [];
+      scoreTop = 0; scoreBot = 0; hMatchOver = false; goalFreeze = 0; goalFlash = 0; particles = []; puckTrail = [];
       document.getElementById('hockey-win-modal').style.display = 'none';
       document.getElementById('score-top').textContent = scoreTop;
       document.getElementById('score-bot').textContent = scoreBot;
@@ -711,6 +796,8 @@
 
     function updateHockey() {
       timeTick += 0.03;
+      if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - 0.025);
+
       bgParticles.forEach(a => {
         a.x += a.vx + Math.sin(timeTick + a.a) * 0.4; a.y += a.vy; a.a += a.va;
         if (a.y > VH + 12) { a.y = -12; a.x = Math.random() * VW; }
@@ -751,6 +838,16 @@
       if (goalFreeze > 0) { if (--goalFreeze === 0) resetHockeyPositions(); }
       else {
         puck.x += puck.vx; puck.y += puck.vy; puck.vx *= 0.992; puck.vy *= 0.992;
+
+        if (Math.hypot(puck.vx, puck.vy) > 3.5) {
+          puckTrail.push({ x: puck.x, y: puck.y, alpha: 0.55 });
+          if (puckTrail.length > 10) puckTrail.shift();
+        }
+        for (let i = puckTrail.length - 1; i >= 0; i--) {
+          puckTrail[i].alpha *= 0.85;
+          if (puckTrail[i].alpha < 0.03) puckTrail.splice(i, 1);
+        }
+
         if (puck.x - puck.r < 6) { puck.x = puck.r + 6; puck.vx = Math.abs(puck.vx) * 0.92; playSound('wall'); }
         else if (puck.x + puck.r > W - 6) { puck.x = W - puck.r - 6; puck.vx = -Math.abs(puck.vx) * 0.92; playSound('wall'); }
         const goalW = W * 0.38, goalL = (W - goalW) / 2, goalR = (W + goalW) / 2;
@@ -774,16 +871,16 @@
     function handleGoal(color) {
       document.getElementById('score-top').textContent = scoreTop;
       document.getElementById('score-bot').textContent = scoreBot;
-      spawnSparks(puck.x, puck.y, color, 28); shake = 10; playSound('goal');
+      spawnSparks(puck.x, puck.y, color, 32); shake = 11; goalFlash = 1; goalFlashColor = color; playSound('goal');
       if (scoreBot >= WIN_SCORE || scoreTop >= WIN_SCORE) {
         hMatchOver = true;
-        document.getElementById('hockey-win-title').textContent = scoreBot >= WIN_SCORE ? 'Ты победил! 🎉' : 'Соперник победил!';
+        document.getElementById('hockey-win-title').textContent = scoreBot >= WIN_SCORE ? 'Ты победил! 🏆' : 'Соперник победил!';
         document.getElementById('hockey-win-desc').textContent = `Итоговый счёт: ${scoreTop} : ${scoreBot}`;
         document.getElementById('hockey-win-modal').style.display = 'flex';
-      } else goalFreeze = 45;
+      } else goalFreeze = 48;
     }
 
-    function drawHockey() {
+    function drawHockey(now) {
       const t = THEMES[currentTheme];
       hCtx.clearRect(0, 0, VW, VH);
       bgParticles.forEach(a => {
@@ -792,9 +889,18 @@
         else if (currentTheme === 'chess') { hCtx.strokeStyle = `rgba(212,175,55,${0.14 + 0.08 * Math.sin(timeTick + a.a)})`; hCtx.lineWidth = 1.5; hCtx.strokeRect(a.x, a.y, a.r * 3, a.r * 3); }
         else { hCtx.fillStyle = `rgba(0,229,255,${0.16 + 0.1 * Math.sin(timeTick + a.a)})`; hCtx.beginPath(); hCtx.arc(a.x, a.y, a.r * 0.7, 0, Math.PI * 2); hCtx.fill(); }
       });
+
       hCtx.save();
       hCtx.translate(TX + (shake > 0.3 ? (Math.random() - 0.5) * shake : 0), TY + (shake > 0.3 ? (Math.random() - 0.5) * shake : 0));
       hCtx.fillStyle = t.tableBg; hCtx.beginPath(); hCtx.roundRect(0, 0, W, H, 18); hCtx.fill();
+
+      if (goalFlash > 0.02) {
+        hCtx.fillStyle = goalFlashColor;
+        hCtx.globalAlpha = goalFlash * 0.16;
+        hCtx.fillRect(0, 0, W, H);
+        hCtx.globalAlpha = 1;
+      }
+
       if (currentTheme === 'chess') {
         const size = W / 8, rows = Math.ceil(H / size);
         for (let r = 0; r < rows; r++) for (let c = 0; c < 8; c++) {
@@ -805,23 +911,50 @@
       hCtx.strokeStyle = t.line; hCtx.lineWidth = 3; hCtx.strokeRect(4, 4, W - 8, H - 8);
       hCtx.beginPath(); hCtx.moveTo(0, H / 2); hCtx.lineTo(W, H / 2); hCtx.stroke();
       hCtx.beginPath(); hCtx.arc(W / 2, H / 2, W * 0.14, 0, Math.PI * 2); hCtx.stroke();
+
       const goalW = W * 0.38, goalL = (W - goalW) / 2;
-      hCtx.fillStyle = t.p2; hCtx.fillRect(goalL, 0, goalW, 5);
-      hCtx.fillStyle = t.p1; hCtx.fillRect(goalL, H - 5, goalW, 5);
+      const flashBoost = goalFlash > 0 ? 1 + Math.sin(now * 0.04) * 3 : 0;
+      hCtx.fillStyle = t.p2; hCtx.fillRect(goalL, 0, goalW, 5 + flashBoost * 0.5);
+      hCtx.fillStyle = t.p1; hCtx.fillRect(goalL, H - 5 - flashBoost * 0.5, goalW, 5 + flashBoost * 0.5);
+
+      // След шайбы
+      puckTrail.forEach((tr, idx) => {
+        hCtx.globalAlpha = tr.alpha * 0.45;
+        hCtx.fillStyle = t.puckGlow;
+        hCtx.beginPath();
+        hCtx.arc(tr.x, tr.y, puck.r * (0.45 + (idx / puckTrail.length) * 0.45), 0, Math.PI * 2);
+        hCtx.fill();
+      });
+      hCtx.globalAlpha = 1;
+
       hCtx.shadowBlur = 18; hCtx.shadowColor = t.puckGlow; hCtx.fillStyle = t.puck;
       hCtx.beginPath(); hCtx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2); hCtx.fill(); hCtx.shadowBlur = 0;
+
       const drawPad = (p, c) => {
         hCtx.shadowBlur = 18; hCtx.shadowColor = c; hCtx.fillStyle = c; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); hCtx.fill(); hCtx.shadowBlur = 0;
         hCtx.fillStyle = '#0b1220'; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r * 0.62, 0, Math.PI * 2); hCtx.fill();
         hCtx.fillStyle = c; hCtx.beginPath(); hCtx.arc(p.x, p.y, p.r * 0.34, 0, Math.PI * 2); hCtx.fill();
       };
       drawPad(p1, t.p1); drawPad(p2, t.p2);
+
+      if (goalFlash > 0.15) {
+        hCtx.save();
+        hCtx.globalAlpha = Math.min(1, goalFlash * 1.2);
+        hCtx.font = `900 ${Math.max(28, Math.round(W * 0.11))}px sans-serif`;
+        hCtx.textAlign = 'center';
+        hCtx.fillStyle = '#ffffff';
+        hCtx.shadowBlur = 20;
+        hCtx.shadowColor = goalFlashColor;
+        hCtx.fillText('GOAL!', W / 2, H / 2 + 10);
+        hCtx.restore();
+      }
+
       hCtx.restore();
       particles.forEach(pt => { hCtx.globalAlpha = Math.max(0, pt.life); hCtx.fillStyle = pt.color; hCtx.beginPath(); hCtx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); hCtx.fill(); });
       hCtx.globalAlpha = 1;
     }
 
-    // ================= ИГРА 2: ЗМЕЙКА PRO (ПЛАВНАЯ + АНИМАЦИИ) =================
+    // ================= ИГРА 2: ЗМЕЙКА PRO =================
     const sCanvas = document.getElementById('snakeCanvas');
     const sCtx = sCanvas.getContext('2d');
     const GRID = 20;
@@ -838,7 +971,7 @@
     let stepAccum = 0;
     let snakeOver = false;
     let snakeShake = 0;
-    let gulpPulse = 0; // волна глотка по телу змейки
+    let gulpPulse = 0;
     let snakeParticles = [];
     let snakePopups = [];
 
@@ -977,7 +1110,6 @@
         playSound('eat');
         gulpPulse = 1;
         spawnEatEffects(food.x, food.y, pts, THEMES[currentTheme].food);
-        // Добавляем копию хвоста в prevSnake, чтобы новый сегмент плавно выехал
         prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
         spawnFood();
 
@@ -1028,7 +1160,6 @@
     function getInterpolatedPos(index, alpha) {
       const curr = snake[index];
       const prev = prevSnake[index] || curr;
-      // Если сегмент телепортировался через границу в режиме "Без стен"
       if (Math.abs(curr.x - prev.x) > 1 || Math.abs(curr.y - prev.y) > 1) {
         return { x: curr.x, y: curr.y };
       }
@@ -1051,7 +1182,6 @@
       sCtx.fillStyle = t.tableBg;
       sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
 
-      // Сетка
       sCtx.strokeStyle = t.line;
       sCtx.globalAlpha = 0.22;
       sCtx.lineWidth = 1;
@@ -1061,7 +1191,6 @@
       }
       sCtx.globalAlpha = 1;
 
-      // Препятствия с объёмом
       walls.forEach(w => {
         const x = w.x * cellSize + 2;
         const y = w.y * cellSize + 2;
@@ -1075,7 +1204,6 @@
         sCtx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
       });
 
-      // Анимированный плод с бликом
       const fx = (food.x + 0.5) * cellSize;
       const fy = (food.y + 0.5) * cellSize;
       const fr = cellSize * 0.38 * pulse;
@@ -1087,13 +1215,11 @@
       sCtx.fill();
       sCtx.shadowBlur = 0;
 
-      // Блик на плоде
       sCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       sCtx.beginPath();
       sCtx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.24, 0, Math.PI * 2);
       sCtx.fill();
 
-      // Плавные сегменты тела змейки (от хвоста к голове)
       const pts = snake.map((_, idx) => getInterpolatedPos(idx, alpha));
       for (let i = pts.length - 1; i >= 1; i--) {
         const p = pts[i];
@@ -1108,7 +1234,6 @@
         sCtx.arc(cx, cy, radius, 0, Math.PI * 2);
         sCtx.fill();
 
-        // Узор на спинке
         if (i % 2 === 1) {
           sCtx.fillStyle = t.snakePattern;
           sCtx.globalAlpha = 0.55;
@@ -1119,7 +1244,6 @@
         }
       }
 
-      // Реалистичная голова змейки с глазами и языком
       if (pts.length > 0) {
         const hp = pts[0];
         const hx = (hp.x + 0.5) * cellSize;
@@ -1130,7 +1254,6 @@
         sCtx.translate(hx, hy);
         sCtx.rotate(angle);
 
-        // Периодически высовывающийся язык
         const tongueCycle = Math.sin(now * 0.008);
         if (tongueCycle > 0.35 && !snakeOver) {
           const ext = (tongueCycle - 0.35) * cellSize * 0.55;
@@ -1145,7 +1268,6 @@
           sCtx.stroke();
         }
 
-        // Форма головы
         sCtx.shadowBlur = 14;
         sCtx.shadowColor = t.snakeHead;
         sCtx.fillStyle = t.snakeHead;
@@ -1154,7 +1276,6 @@
         sCtx.fill();
         sCtx.shadowBlur = 0;
 
-        // Глаза
         const eyeX = cellSize * 0.16;
         const eyeY = cellSize * 0.22;
         const eyeR = Math.max(2.5, cellSize * 0.12);
@@ -1173,7 +1294,6 @@
         sCtx.restore();
       }
 
-      // Частицы при поедании
       snakeParticles.forEach(pt => {
         sCtx.globalAlpha = Math.max(0, pt.life);
         sCtx.fillStyle = pt.color;
@@ -1183,7 +1303,6 @@
       });
       sCtx.globalAlpha = 1;
 
-      // Всплывающие очки
       snakePopups.forEach(pop => {
         sCtx.globalAlpha = Math.max(0, pop.life);
         sCtx.font = `bold ${Math.max(14, Math.round(cellSize * 0.7))}px sans-serif`;
