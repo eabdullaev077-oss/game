@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Ловец звёзд</title>
+<title>Неоновая Змейка</title>
 <style>
   * { box-sizing: border-box; user-select: none; margin: 0; font-family: system-ui, sans-serif; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at bottom, #1b2735, #090a0f); color: #fff; gap: 20px; }
   .box { position: relative; border-radius: 14px; border: 2px solid #00f2fe44; box-shadow: 0 0 30px #00f2fe22; overflow: hidden; background: #05060a; }
-  canvas { display: block; cursor: none; }
+  canvas { display: block; }
   .hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #00f2fe; pointer-events: none; }
   .menu { position: absolute; inset: 0; background: #090a0fd9; backdrop-filter: blur(5px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
   .hide { display: none !important; }
@@ -27,12 +27,12 @@
 <body>
 
 <div class="box" id="box">
-  <div class="hud"><span>СЧЁТ: <b id="sc">0</b></span><span id="lv"></span></div>
-  <canvas id="c" width="420" height="540"></canvas>
+  <div class="hud"><span>СЧЁТ: <b id="sc">0</b></span><span id="md"></span></div>
+  <canvas id="c" width="420" height="420"></canvas>
   <div class="menu" id="mStart">
-    <h1>Ловец звёзд</h1>
+    <h1>Неоновая Змейка</h1>
     <input id="name" placeholder="Ваше имя" maxlength="10" value="Игрок">
-    <button onclick="start('easy')">Лёгкий</button>
+    <button onclick="start('easy')">Лёгкий (без стен)</button>
     <button onclick="start('norm')">Обычный</button>
     <button class="hard" onclick="start('hard')">Хардкор 🔥</button>
   </div>
@@ -46,96 +46,111 @@
 <div class="side">
   <h2>🏆 Топ-5 игроков</h2>
   <ul id="lb" style="list-style:none;padding:0"></ul>
-  <div class="hint">Управление: мышь или ⬅️ ➡️ / A D.<br>Ловите ⭐, в Хардкоре берегитесь ☄️!</div>
+  <div class="hint">Управление: ⬆️ ⬇️ ⬅️ ➡️ или WASD.<br>В «Лёгком» можно проходить сквозь стены. В «Хардкоре» высокая скорость и красные бомбы 💣!</div>
 </div>
 
 <script>
-const ctx = c.getContext('2d'), MODES = {
-  easy: { n: 'Лёгкий', l: 5, s: 2.5, inc: .12, w: 100 },
-  norm: { n: 'Обычный', l: 3, s: 3.5, inc: .2, w: 80 },
-  hard: { n: 'Хардкор', l: 1, s: 4.5, inc: .28, w: 65, m: 1 }
+const ctx = c.getContext('2d'), G = 20, T = 21, MODES = {
+  easy: { n: 'Лёгкий', sp: 130, wrap: 1 },
+  norm: { n: 'Обычный', sp: 100 },
+  hard: { n: 'Хардкор', sp: 70, bombs: 1 }
 };
-let mode = 'norm', score = 0, lives = 3, play = 0, pts = [], items = [], p = { x: 170, y: 500, w: 80, h: 12, dx: 0 };
-let bg = Array.from({ length: 50 }, () => ({ x: Math.random() * 420, y: Math.random() * 540, r: Math.random() * 2 + .5, s: Math.random() * .7 + .2 }));
+let mode = 'norm', score = 0, play = 0, snake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+let food = {}, bombs = [], pts = [], last = 0;
 
-onkeydown = e => p.dx = ['ArrowLeft','a','ф'].includes(e.key) ? -8 : ['ArrowRight','d','в'].includes(e.key) ? 8 : p.dx;
-onkeyup = () => p.dx = 0;
-c.onmousemove = e => play && (p.x = e.clientX - c.getBoundingClientRect().left - p.w / 2);
+onkeydown = e => {
+  const k = e.key.toLowerCase();
+  if ((k == 'arrowup' || k == 'w' || k == 'ц') && dir.y == 0) nextDir = { x: 0, y: -1 };
+  if ((k == 'arrowdown' || k == 's' || k == 'ы') && dir.y == 0) nextDir = { x: 0, y: 1 };
+  if ((k == 'arrowleft' || k == 'a' || k == 'ф') && dir.x == 0) nextDir = { x: -1, y: 0 };
+  if ((k == 'arrowright' || k == 'd' || k == 'в') && dir.x == 0) nextDir = { x: 1, y: 0 };
+};
 
 function start(m) {
-  mode = m; score = 0; lives = MODES[m].l; p.w = MODES[m].w; p.x = (420 - p.w) / 2;
-  pts = []; items = []; play = 1; hud();
+  mode = m; score = 0; play = 1; pts = []; bombs = [];
+  snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  dir = nextDir = { x: 1, y: 0 };
+  sc.innerText = 0; md.innerText = MODES[m].n;
   mStart.classList.add('hide'); mOver.classList.add('hide');
-  spawn('star');
-  if (MODES[m].m) setTimeout(() => play && spawn('meteor'), 1200);
+  spawnFood();
+  if (MODES[m].bombs) for (let i = 0; i < 4; i++) spawnBomb();
 }
 
-const spawn = t => items.push({ t, x: Math.random() * 380 + 20, y: -15, r: t == 'star' ? 14 : 15, s: MODES[mode].s + score * MODES[mode].inc + (t == 'meteor'), a: 0 });
-const boom = (x, y, col) => pts.push(...Array.from({ length: 15 }, () => ({ x, y, vx: (Math.random() - .5) * 7, vy: (Math.random() - .5) * 7, l: 1, col })));
+const rndCell = () => ({ x: Math.floor(Math.random() * T), y: Math.floor(Math.random() * T) });
+const busy = p => snake.some(s => s.x == p.x && s.y == p.y) || bombs.some(b => b.x == p.x && b.y == p.y) || (food.x == p.x && food.y == p.y);
+
+function spawnFood() { do { food = rndCell(); } while (busy(food)); }
+function spawnBomb() { let b; do { b = rndCell(); } while (busy(b) || Math.hypot(b.x - snake[0].x, b.y - snake[0].y) < 4); bombs.push(b); }
+
+const boom = (x, y, col) => pts.push(...Array.from({ length: 16 }, () => ({ x: x * G + 10, y: y * G + 10, vx: (Math.random() - .5) * 6, vy: (Math.random() - .5) * 6, l: 1, col })));
 const shake = () => { box.style.transform = 'translate(4px,4px)'; setTimeout(() => box.style.transform = '', 80); };
-const hud = () => { sc.innerText = score; lv.innerText = '❤️'.repeat(Math.max(0, lives)); };
-
-function drawStar(cx, cy, r, a) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    let rad = i % 2 ? r / 2 : r, ang = a + i * Math.PI / 5;
-    ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
-  }
-  ctx.closePath(); ctx.fill();
-}
 
 function save() {
   if (!score) return;
-  let d = JSON.parse(localStorage.getItem('sc_lb') || '[]');
+  let d = JSON.parse(localStorage.getItem('snk_lb') || '[]');
   d.push({ n: name.value.trim() || 'Аноним', s: score, m: MODES[mode].n });
-  localStorage.setItem('sc_lb', JSON.stringify(d.sort((a, b) => b.s - a.s).slice(0, 5)));
+  localStorage.setItem('snk_lb', JSON.stringify(d.sort((a, b) => b.s - a.s).slice(0, 5)));
   renderLB();
 }
 
 function renderLB() {
-  let d = JSON.parse(localStorage.getItem('sc_lb') || '[{"n":"Космонавт","s":15,"m":"Обычный"},{"n":"Новичок","s":8,"m":"Лёгкий"}]');
+  let d = JSON.parse(localStorage.getItem('snk_lb') || '[{"n":"Питон","s":12,"m":"Обычный"},{"n":"Уж","s":6,"m":"Лёгкий"}]');
   lb.innerHTML = d.map((x, i) => `<li><span>${i + 1}. <b>${x.n}</b><span class="tag">${x.m}</span></span><b>${x.s}</b></li>`).join('');
 }
 
-function loop() {
-  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, 420, 540);
-  bg.forEach(s => { s.y = (s.y + s.s) % 540; ctx.fillStyle = '#ffffff88'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); });
-  pts.forEach((pt, i) => { pt.x += pt.vx; pt.y += pt.vy; if ((pt.l -= .03) <= 0) pts.splice(i, 1); ctx.globalAlpha = pt.l; ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 3, 3); });
+function die() {
+  play = 0; shake(); boom(snake[0].x, snake[0].y, '#ff2a6d');
+  fSc.innerText = score; save(); mOver.classList.remove('hide');
+}
+
+function step() {
+  dir = nextDir;
+  let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+  if (MODES[mode].wrap) {
+    head.x = (head.x + T) % T; head.y = (head.y + T) % T;
+  } else if (head.x < 0 || head.x >= T || head.y < 0 || head.y >= T) return die();
+
+  if (snake.some(s => s.x == head.x && s.y == head.y) || bombs.some(b => b.x == head.x && b.y == head.y)) return die();
+
+  snake.unshift(head);
+  if (head.x == food.x && head.y == food.y) {
+    score++; sc.innerText = score; boom(food.x, food.y, '#ffd700'); spawnFood();
+    if (MODES[mode].bombs && score % 3 == 0) spawnBomb();
+  } else snake.pop();
+}
+
+function loop(t) {
+  if (play && t - last > Math.max(40, MODES[mode].sp - score * 1.5)) { last = t; step(); }
+
+  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, 420, 420);
+  // Сетка
+  ctx.strokeStyle = '#ffffff08';
+  for (let i = 0; i <= 420; i += G) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 420); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(420, i); ctx.stroke(); }
+
+  // Еда
+  ctx.shadowBlur = 15; ctx.shadowColor = ctx.fillStyle = '#ffd700';
+  ctx.beginPath(); ctx.arc(food.x * G + 10, food.y * G + 10, 7, 0, 7); ctx.fill();
+
+  // Бомбы
+  ctx.shadowColor = ctx.fillStyle = '#ff2a6d';
+  bombs.forEach(b => { ctx.beginPath(); ctx.arc(b.x * G + 10, b.y * G + 10, 8, 0, 7); ctx.fill(); });
+
+  // Змейка
+  snake.forEach((s, i) => {
+    ctx.shadowBlur = i ? 8 : 16; ctx.shadowColor = '#00f2fe';
+    ctx.fillStyle = i ? `hsl(${185 + i * 2}, 100%, 50%)` : '#fff';
+    ctx.beginPath(); ctx.roundRect(s.x * G + 1, s.y * G + 1, G - 2, G - 2, 5); ctx.fill();
+  });
+
+  // Частицы
+  ctx.shadowBlur = 0;
+  pts.forEach((pt, i) => { pt.x += pt.vx; pt.y += pt.vy; if ((pt.l -= .04) <= 0) pts.splice(i, 1); ctx.globalAlpha = pt.l; ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 3, 3); });
   ctx.globalAlpha = 1;
 
-  if (play) {
-    p.x = Math.max(0, Math.min(420 - p.w, p.x + p.dx));
-    let g = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
-    g.addColorStop(0, '#00f2fe'); g.addColorStop(.5, '#fff'); g.addColorStop(1, '#4facfe');
-    ctx.shadowBlur = 15; ctx.shadowColor = '#00f2fe'; ctx.fillStyle = g;
-    ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill();
-
-    for (let i = items.length - 1; i >= 0; i--) {
-      let it = items[i]; it.y += it.s; it.a += .05;
-      ctx.shadowBlur = 18; ctx.shadowColor = ctx.fillStyle = it.t == 'star' ? '#ffd700' : '#ff2a6d';
-      if (it.t == 'star') drawStar(it.x, it.y, it.r, it.a);
-      else { ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fill(); }
-
-      let hit = it.y + it.r >= p.y && it.y - it.r <= p.y + p.h && it.x + it.r >= p.x && it.x - it.r <= p.x + p.w;
-      if (hit || it.y - it.r > 540) {
-        items.splice(i, 1);
-        if (hit && it.t == 'star') {
-          score++; boom(it.x, it.y, '#ffd700'); spawn('star');
-          if (MODES[mode].m && items.filter(x => x.t == 'meteor').length < 2 && Math.random() > .4) spawn('meteor');
-        } else if ((hit && it.t == 'meteor') || (!hit && it.t == 'star')) {
-          lives--; shake(); if (hit) boom(it.x, it.y, '#ff2a6d');
-          if (lives > 0) spawn(it.t);
-        } else if (!hit && it.t == 'meteor') spawn('meteor');
-
-        hud();
-        if (lives <= 0) { play = 0; fSc.innerText = score; save(); mOver.classList.remove('hide'); }
-      }
-    }
-    ctx.shadowBlur = 0;
-  }
   requestAnimationFrame(loop);
 }
-renderLB(); loop();
+renderLB(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
