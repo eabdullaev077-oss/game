@@ -34,7 +34,6 @@
       overflow-x: hidden;
     }
 
-    /* Ностальгический ЭЛТ / CRT слой */
     .crt-overlay {
       display: none;
       position: fixed;
@@ -53,9 +52,7 @@
       animation: crtFlicker 6s infinite;
     }
 
-    body.crt-enabled .crt-overlay {
-      display: block;
-    }
+    body.crt-enabled .crt-overlay { display: block; }
 
     @keyframes crtFlicker {
       0%, 100% { opacity: 0.92; }
@@ -64,7 +61,6 @@
       54% { opacity: 0.96; }
     }
 
-    /* ================= ГЛАВНАЯ СТРАНИЦА (HUB) ================= */
     #hub-screen {
       max-width: 1080px;
       margin: 0 auto;
@@ -74,10 +70,7 @@
       z-index: 2;
     }
 
-    .hub-header {
-      text-align: center;
-      margin-bottom: 44px;
-    }
+    .hub-header { text-align: center; margin-bottom: 44px; }
 
     .hub-badge {
       display: inline-block;
@@ -108,12 +101,7 @@
       margin: 0 auto 18px;
     }
 
-    .hub-controls {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .hub-controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
     .games-grid {
       display: grid;
@@ -180,13 +168,7 @@
       border: 1px solid rgba(99, 255, 162, 0.35);
     }
 
-    .card-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
-
+    .card-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
     .card-body h3 { font-size: 1.25rem; margin-bottom: 8px; }
     .card-body p { color: var(--muted); font-size: 0.92rem; line-height: 1.45; margin-bottom: 18px; flex: 1; }
 
@@ -208,7 +190,6 @@
     .play-btn:hover { filter: brightness(1.12); }
     .play-btn:active { transform: scale(0.98); }
 
-    /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ИГР ================= */
     .game-screen {
       display: none;
       position: fixed;
@@ -230,12 +211,7 @@
       gap: 8px;
     }
 
-    .topbar-left, .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .btn-small {
       padding: 6px 11px;
@@ -375,10 +351,8 @@
 </head>
 <body>
 
-  <!-- Слой ностальгического ЭЛТ-монитора -->
   <div class="crt-overlay" aria-hidden="true"></div>
 
-  <!-- ================= ГЛАВНАЯ СТРАНИЦА ================= -->
   <main id="hub-screen">
     <header class="hub-header">
       <div class="hub-badge">Retro Arcade Hub</div>
@@ -429,7 +403,6 @@
     </section>
   </main>
 
-  <!-- ================= ИГРА 1: АЭРОХОККЕЙ ================= -->
   <section id="hockey-screen" class="game-screen">
     <div class="game-topbar">
       <div class="topbar-left">
@@ -464,7 +437,6 @@
     </div>
   </section>
 
-  <!-- ================= ИГРА 2: ЗМЕЙКА PRO ================= -->
   <section id="snake-screen" class="game-screen">
     <div class="game-topbar">
       <div class="topbar-left">
@@ -510,7 +482,6 @@
     </div>
   </section>
 
-  <!-- ================= ИГРА 3: АРКАНОИД PRO ================= -->
   <section id="arkanoid-screen" class="game-screen">
     <div class="game-topbar">
       <div class="topbar-left">
@@ -541,7 +512,7 @@
       <div id="arkanoid-modal" class="modal-overlay">
         <div class="modal-card">
           <h2 id="ark-modal-title">GAME OVER</h2>
-          <p id="ark-modal-desc">Твой счёт: <strong style="color:var(--retro-gold);">0</strong></p>
+          <p id="ark-modal-desc">Твой счёт: <span id="ark-modal-score" style="color:var(--retro-gold); font-weight:700;">0</span></p>
           <button class="play-btn arkanoid-btn" id="ark-modal-btn" onclick="resetArkanoidGame()">Играть снова</button>
         </div>
       </div>
@@ -549,30 +520,40 @@
   </section>
 
   <script>
-    // ================= НАСТРОЙКИ ЭЛТ, ЗВУКА И НАВИГАЦИИ =================
     let crtEnabled = false;
     let soundEnabled = true;
+
+    function storageGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch (e) {}
+    }
+
+    function syncToggleLabels() {
+      document.querySelectorAll('.retro-toggle').forEach(btn => {
+        btn.classList.toggle('retro-on', crtEnabled);
+        btn.textContent = btn.closest('#hub-screen')
+          ? (crtEnabled ? '📺 ЭЛТ-экран: Вкл' : '📺 ЭЛТ-экран: Выкл')
+          : '📺 ЭЛТ';
+      });
+      document.querySelectorAll('.sound-toggle').forEach(btn => {
+        btn.textContent = btn.closest('#hub-screen')
+          ? (soundEnabled ? '🔊 Звук: Вкл' : '🔇 Звук: Выкл')
+          : (soundEnabled ? '🔊 Звук' : '🔇 Без звука');
+      });
+    }
 
     function toggleCrt() {
       crtEnabled = !crtEnabled;
       document.body.classList.toggle('crt-enabled', crtEnabled);
-      document.querySelectorAll('.retro-toggle').forEach(btn => {
-        btn.classList.toggle('retro-on', crtEnabled);
-        if (btn.closest('#hub-screen')) {
-          btn.textContent = crtEnabled ? '📺 ЭЛТ-экран: Вкл' : '📺 ЭЛТ-экран: Выкл';
-        }
-      });
+      syncToggleLabels();
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      document.querySelectorAll('.sound-toggle').forEach(btn => {
-        if (btn.closest('#hub-screen')) {
-          btn.textContent = soundEnabled ? '🔊 Звук: Вкл' : '🔇 Звук: Выкл';
-        } else {
-          btn.textContent = soundEnabled ? '🔊 Звук' : '🔇 Без звука';
-        }
-      });
+      syncToggleLabels();
     }
 
     const PALETTE = {
@@ -591,7 +572,7 @@
       ballGlow: '#ff9f1c'
     };
 
-    let activeGame = null; // 'hockey' | 'snake' | 'arkanoid' | null
+    let activeGame = null;
     let rafId = null;
     let lastFrameTime = performance.now();
 
@@ -599,6 +580,12 @@
     const hockeyScreen = document.getElementById('hockey-screen');
     const snakeScreen = document.getElementById('snake-screen');
     const arkanoidScreen = document.getElementById('arkanoid-screen');
+
+    function resetInputStates() {
+      arkKeys.left = false;
+      arkKeys.right = false;
+      stepAccum = 0;
+    }
 
     function hideAllScreens() {
       hubScreen.style.display = 'none';
@@ -608,6 +595,7 @@
     }
 
     function openHockey() {
+      resetInputStates();
       activeGame = 'hockey';
       hideAllScreens();
       hockeyScreen.style.display = 'flex';
@@ -617,6 +605,7 @@
     }
 
     function openSnake() {
+      resetInputStates();
       activeGame = 'snake';
       hideAllScreens();
       snakeScreen.style.display = 'flex';
@@ -626,6 +615,7 @@
     }
 
     function openArkanoid() {
+      resetInputStates();
       activeGame = 'arkanoid';
       hideAllScreens();
       arkanoidScreen.style.display = 'flex';
@@ -635,25 +625,28 @@
     }
 
     function backToHub() {
+      resetInputStates();
       activeGame = null;
       hideAllScreens();
       hubScreen.style.display = 'block';
     }
 
+    window.addEventListener('blur', resetInputStates);
+
     function startMainLoop() {
       if (rafId) return;
       lastFrameTime = performance.now();
       const tick = (now) => {
-        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
         lastFrameTime = now;
         if (activeGame === 'hockey') {
           updateHockey();
           drawHockey(now);
         } else if (activeGame === 'snake') {
-          updateSnake(dt, now);
+          updateSnake(dt);
           drawSnake(now);
         } else if (activeGame === 'arkanoid') {
-          updateArkanoid(dt, now);
+          updateArkanoid(dt);
           drawArkanoid(now);
         }
         rafId = requestAnimationFrame(tick);
@@ -661,7 +654,6 @@
       rafId = requestAnimationFrame(tick);
     }
 
-    // ================= РЕТРО-СИНТЕЗАТОР ЗВУКОВ =================
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
 
@@ -796,11 +788,12 @@
     function handleHockeyPointers(e) {
       const rect = hCanvas.getBoundingClientRect();
       if (e.touches) {
+        let gotBot = false, gotTop = false;
         for (let i = 0; i < e.touches.length; i++) {
           const t = e.touches[i];
           const lx = (t.clientX - rect.left) - TX, ly = (t.clientY - rect.top) - TY;
-          if (ly >= H / 2) { p1.tx = lx; p1.ty = ly; }
-          else if (hMode === 'pvp') { p2.tx = lx; p2.ty = ly; }
+          if (ly >= H / 2 && !gotBot) { p1.tx = lx; p1.ty = ly; gotBot = true; }
+          else if (hMode === 'pvp' && ly < H / 2 && !gotTop) { p2.tx = lx; p2.ty = ly; gotTop = true; }
         }
       } else {
         p1.tx = (e.clientX - rect.left) - TX;
@@ -1003,26 +996,16 @@
     const GRID = 20;
     let cellSize = 24;
     let sMode = 'classic';
-    let snake = [];
-    let prevSnake = [];
-    let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
-    let food = { x: 15, y: 10 };
-    let walls = [];
-    let snakeScore = 0;
-    let snakeStepMs = 135;
-    let stepAccum = 0;
-    let snakeOver = false;
-    let snakeShake = 0;
-    let gulpPulse = 0;
-    let snakeParticles = [];
-    let snakePopups = [];
+    let snake = [], prevSnake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+    let food = { x: 15, y: 10 }, walls = [];
+    let snakeScore = 0, snakeStepMs = 135, stepAccum = 0, snakeOver = false, snakeShake = 0, gulpPulse = 0;
+    let snakeParticles = [], snakePopups = [];
 
     function getSnakeBestKey() { return `arcade_snake_best_${sMode}`; }
 
     function updateSnakeHUD() {
       document.getElementById('snake-score').textContent = snakeScore;
-      document.getElementById('snake-best').textContent = localStorage.getItem(getSnakeBestKey()) || 0;
+      document.getElementById('snake-best').textContent = storageGet(getSnakeBestKey()) || 0;
     }
 
     function resizeSnake() {
@@ -1050,8 +1033,8 @@
     }
 
     function spawnFood() {
-      let valid = false;
-      while (!valid) {
+      let valid = false, guard = 0;
+      while (!valid && guard++ < 500) {
         food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
         valid = !snake.some(s => s.x === food.x && s.y === food.y) && !walls.some(w => w.x === food.x && w.y === food.y);
       }
@@ -1060,20 +1043,12 @@
     function resetSnake() {
       snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
       prevSnake = snake.map(s => ({ ...s }));
-      dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
-      snakeScore = 0;
-      snakeOver = false;
-      snakeShake = 0;
-      gulpPulse = 0;
-      stepAccum = 0;
-      snakeParticles = [];
-      snakePopups = [];
+      dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+      snakeScore = 0; snakeOver = false; snakeShake = 0; gulpPulse = 0; stepAccum = 0;
+      snakeParticles = []; snakePopups = [];
       snakeStepMs = sMode === 'speed' ? 110 : 135;
       document.getElementById('snake-over-modal').style.display = 'none';
-      buildWalls();
-      spawnFood();
-      updateSnakeHUD();
+      buildWalls(); spawnFood(); updateSnakeHUD();
     }
 
     function setSnakeDir(dx, dy) {
@@ -1085,13 +1060,14 @@
     window.addEventListener('keydown', e => {
       if (activeGame === 'snake') {
         const k = e.key.toLowerCase();
-        if (k === 'arrowup' || k === 'w') setSnakeDir(0, -1);
-        else if (k === 'arrowdown' || k === 's') setSnakeDir(0, 1);
-        else if (k === 'arrowleft' || k === 'a') setSnakeDir(-1, 0);
-        else if (k === 'arrowright' || k === 'd') setSnakeDir(1, 0);
+        if (k === 'arrowup' || k === 'w') { e.preventDefault(); setSnakeDir(0, -1); }
+        else if (k === 'arrowdown' || k === 's') { e.preventDefault(); setSnakeDir(0, 1); }
+        else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); setSnakeDir(-1, 0); }
+        else if (k === 'arrowright' || k === 'd') { e.preventDefault(); setSnakeDir(1, 0); }
       } else if (activeGame === 'arkanoid') {
-        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') arkKeys.left = e.type === 'keydown';
-        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') arkKeys.right = e.type === 'keydown';
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') { e.preventDefault(); arkKeys.left = true; }
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') { e.preventDefault(); arkKeys.right = true; }
+        if (e.key === ' ' && ball.stuck) { e.preventDefault(); launchBall(); }
       }
     });
 
@@ -1104,8 +1080,7 @@
 
     let touchStartX = 0, touchStartY = 0;
     sCanvas.addEventListener('touchstart', e => {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
     }, { passive: true });
     sCanvas.addEventListener('touchend', e => {
       const dx = e.changedTouches[0].clientX - touchStartX;
@@ -1116,19 +1091,10 @@
     }, { passive: true });
 
     function spawnEatEffects(gx, gy, pts, color) {
-      const cx = (gx + 0.5) * cellSize;
-      const cy = (gy + 0.5) * cellSize;
+      const cx = (gx + 0.5) * cellSize, cy = (gy + 0.5) * cellSize;
       for (let i = 0; i < 16; i++) {
-        const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
-        const spd = 45 + Math.random() * 95;
-        snakeParticles.push({
-          x: cx, y: cy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          r: 2.5 + Math.random() * 3,
-          life: 1,
-          color
-        });
+        const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.3, spd = 45 + Math.random() * 95;
+        snakeParticles.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2.5 + Math.random() * 3, life: 1, color });
       }
       snakePopups.push({ text: `+${pts}`, x: cx, y: cy - 6, life: 1 });
     }
@@ -1143,10 +1109,8 @@
         if (head.x >= GRID) head.x = 0;
         if (head.y < 0) head.y = GRID - 1;
         if (head.y >= GRID) head.y = 0;
-      } else {
-        if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
-          return endSnake();
-        }
+      } else if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+        return endSnake();
       }
 
       if (snake.some(s => s.x === head.x && s.y === head.y) || walls.some(w => w.x === head.x && w.y === head.y)) {
@@ -1158,18 +1122,13 @@
       if (head.x === food.x && head.y === food.y) {
         const pts = sMode === 'speed' ? 2 : 1;
         snakeScore += pts;
-        const best = Number(localStorage.getItem(getSnakeBestKey()) || 0);
-        if (snakeScore > best) localStorage.setItem(getSnakeBestKey(), snakeScore);
-        updateSnakeHUD();
-        playSound('eat');
-        gulpPulse = 1;
+        const best = Number(storageGet(getSnakeBestKey()) || 0);
+        if (snakeScore > best) storageSet(getSnakeBestKey(), snakeScore);
+        updateSnakeHUD(); playSound('eat'); gulpPulse = 1;
         spawnEatEffects(food.x, food.y, pts, PALETTE.food);
         prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
         spawnFood();
-
-        if (sMode === 'speed' && snakeStepMs > 58) {
-          snakeStepMs = Math.max(58, snakeStepMs - 4);
-        }
+        if (sMode === 'speed' && snakeStepMs > 58) snakeStepMs = Math.max(58, snakeStepMs - 4);
       } else {
         snake.pop();
       }
@@ -1180,23 +1139,17 @@
       if (gulpPulse > 0) gulpPulse = Math.max(0, gulpPulse - dt * 2.2);
 
       for (let i = snakeParticles.length - 1; i >= 0; i--) {
-        const pt = snakeParticles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.life -= dt * 2.2;
+        const pt = snakeParticles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt * 2.2;
         if (pt.life <= 0) snakeParticles.splice(i, 1);
       }
-
       for (let i = snakePopups.length - 1; i >= 0; i--) {
-        const pop = snakePopups[i];
-        pop.y -= 28 * dt;
-        pop.life -= dt * 1.5;
+        const pop = snakePopups[i]; pop.y -= 28 * dt; pop.life -= dt * 1.5;
         if (pop.life <= 0) snakePopups.splice(i, 1);
       }
 
       if (snakeOver) return;
 
-      stepAccum += dt * 1000;
+      stepAccum = Math.min(snakeStepMs * 2, stepAccum + dt * 1000);
       while (stepAccum >= snakeStepMs && !snakeOver) {
         stepAccum -= snakeStepMs;
         stepSnakeGrid();
@@ -1204,23 +1157,15 @@
     }
 
     function endSnake() {
-      snakeOver = true;
-      snakeShake = 8;
-      playSound('over');
+      snakeOver = true; snakeShake = 8; stepAccum = 0; playSound('over');
       document.getElementById('snake-final-score').textContent = snakeScore;
       document.getElementById('snake-over-modal').style.display = 'flex';
     }
 
     function getInterpolatedPos(index, alpha) {
-      const curr = snake[index];
-      const prev = prevSnake[index] || curr;
-      if (Math.abs(curr.x - prev.x) > 1 || Math.abs(curr.y - prev.y) > 1) {
-        return { x: curr.x, y: curr.y };
-      }
-      return {
-        x: prev.x + (curr.x - prev.x) * alpha,
-        y: prev.y + (curr.y - prev.y) * alpha
-      };
+      const curr = snake[index], prev = prevSnake[index] || curr;
+      if (Math.abs(curr.x - prev.x) > 1 || Math.abs(curr.y - prev.y) > 1) return { x: curr.x, y: curr.y };
+      return { x: prev.x + (curr.x - prev.x) * alpha, y: prev.y + (curr.y - prev.y) * alpha };
     }
 
     function drawSnake(now) {
@@ -1228,16 +1173,11 @@
       const pulse = 1 + Math.sin(now * 0.007) * 0.1;
 
       sCtx.save();
-      if (snakeShake > 0.2) {
-        sCtx.translate((Math.random() - 0.5) * snakeShake, (Math.random() - 0.5) * snakeShake);
-      }
+      if (snakeShake > 0.2) sCtx.translate((Math.random() - 0.5) * snakeShake, (Math.random() - 0.5) * snakeShake);
 
-      sCtx.fillStyle = PALETTE.tableBg;
-      sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+      sCtx.fillStyle = PALETTE.tableBg; sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
 
-      sCtx.strokeStyle = PALETTE.line;
-      sCtx.globalAlpha = 0.22;
-      sCtx.lineWidth = 1;
+      sCtx.strokeStyle = PALETTE.line; sCtx.globalAlpha = 0.22; sCtx.lineWidth = 1;
       for (let i = 0; i <= GRID; i++) {
         sCtx.beginPath(); sCtx.moveTo(i * cellSize, 0); sCtx.lineTo(i * cellSize, sCanvas.height); sCtx.stroke();
         sCtx.beginPath(); sCtx.moveTo(0, i * cellSize); sCtx.lineTo(sCanvas.width, i * cellSize); sCtx.stroke();
@@ -1245,148 +1185,82 @@
       sCtx.globalAlpha = 1;
 
       walls.forEach(w => {
-        const x = w.x * cellSize + 2;
-        const y = w.y * cellSize + 2;
-        const s = cellSize - 4;
-        sCtx.fillStyle = '#475569';
-        sCtx.beginPath();
-        sCtx.roundRect(x, y, s, s, 6);
-        sCtx.fill();
-        sCtx.strokeStyle = 'rgba(255,255,255,0.22)';
-        sCtx.lineWidth = 1.5;
-        sCtx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+        const x = w.x * cellSize + 2, y = w.y * cellSize + 2, s = cellSize - 4;
+        sCtx.fillStyle = '#475569'; sCtx.beginPath(); sCtx.roundRect(x, y, s, s, 6); sCtx.fill();
+        sCtx.strokeStyle = 'rgba(255,255,255,0.22)'; sCtx.lineWidth = 1.5; sCtx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
       });
 
-      const fx = (food.x + 0.5) * cellSize;
-      const fy = (food.y + 0.5) * cellSize;
-      const fr = cellSize * 0.38 * pulse;
-      sCtx.shadowBlur = 16;
-      sCtx.shadowColor = PALETTE.food;
-      sCtx.fillStyle = PALETTE.food;
-      sCtx.beginPath();
-      sCtx.arc(fx, fy, fr, 0, Math.PI * 2);
-      sCtx.fill();
-      sCtx.shadowBlur = 0;
+      const fx = (food.x + 0.5) * cellSize, fy = (food.y + 0.5) * cellSize, fr = cellSize * 0.38 * pulse;
+      sCtx.shadowBlur = 16; sCtx.shadowColor = PALETTE.food; sCtx.fillStyle = PALETTE.food;
+      sCtx.beginPath(); sCtx.arc(fx, fy, fr, 0, Math.PI * 2); sCtx.fill(); sCtx.shadowBlur = 0;
 
       sCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      sCtx.beginPath();
-      sCtx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.24, 0, Math.PI * 2);
-      sCtx.fill();
+      sCtx.beginPath(); sCtx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.24, 0, Math.PI * 2); sCtx.fill();
 
       const pts = snake.map((_, idx) => getInterpolatedPos(idx, alpha));
       for (let i = pts.length - 1; i >= 1; i--) {
-        const p = pts[i];
-        const cx = (p.x + 0.5) * cellSize;
-        const cy = (p.y + 0.5) * cellSize;
+        const p = pts[i], cx = (p.x + 0.5) * cellSize, cy = (p.y + 0.5) * cellSize;
         const taper = Math.max(0.45, 1 - (i / (pts.length + 2)) * 0.45);
         const wave = gulpPulse > 0 ? Math.max(0, 1 - Math.abs(i - (1 - gulpPulse) * pts.length) * 0.35) * 0.18 : 0;
         const radius = cellSize * 0.44 * taper * (1 + wave);
 
-        sCtx.fillStyle = PALETTE.snakeBody;
-        sCtx.beginPath();
-        sCtx.arc(cx, cy, radius, 0, Math.PI * 2);
-        sCtx.fill();
-
+        sCtx.fillStyle = PALETTE.snakeBody; sCtx.beginPath(); sCtx.arc(cx, cy, radius, 0, Math.PI * 2); sCtx.fill();
         if (i % 2 === 1) {
-          sCtx.fillStyle = PALETTE.snakePattern;
-          sCtx.globalAlpha = 0.55;
-          sCtx.beginPath();
-          sCtx.arc(cx, cy, radius * 0.38, 0, Math.PI * 2);
-          sCtx.fill();
-          sCtx.globalAlpha = 1;
+          sCtx.fillStyle = PALETTE.snakePattern; sCtx.globalAlpha = 0.55;
+          sCtx.beginPath(); sCtx.arc(cx, cy, radius * 0.38, 0, Math.PI * 2); sCtx.fill(); sCtx.globalAlpha = 1;
         }
       }
 
       if (pts.length > 0) {
-        const hp = pts[0];
-        const hx = (hp.x + 0.5) * cellSize;
-        const hy = (hp.y + 0.5) * cellSize;
-        const angle = Math.atan2(dir.y, dir.x);
-
-        sCtx.save();
-        sCtx.translate(hx, hy);
-        sCtx.rotate(angle);
+        const hp = pts[0], hx = (hp.x + 0.5) * cellSize, hy = (hp.y + 0.5) * cellSize, angle = Math.atan2(dir.y, dir.x);
+        sCtx.save(); sCtx.translate(hx, hy); sCtx.rotate(angle);
 
         const tongueCycle = Math.sin(now * 0.008);
         if (tongueCycle > 0.35 && !snakeOver) {
           const ext = (tongueCycle - 0.35) * cellSize * 0.55;
-          sCtx.strokeStyle = '#ff4d6d';
-          sCtx.lineWidth = Math.max(1.5, cellSize * 0.08);
+          sCtx.strokeStyle = '#ff4d6d'; sCtx.lineWidth = Math.max(1.5, cellSize * 0.08);
           sCtx.beginPath();
-          sCtx.moveTo(cellSize * 0.4, 0);
-          sCtx.lineTo(cellSize * 0.4 + ext, 0);
+          sCtx.moveTo(cellSize * 0.4, 0); sCtx.lineTo(cellSize * 0.4 + ext, 0);
           sCtx.lineTo(cellSize * 0.4 + ext + 4, -3);
-          sCtx.moveTo(cellSize * 0.4 + ext, 0);
-          sCtx.lineTo(cellSize * 0.4 + ext + 4, 3);
+          sCtx.moveTo(cellSize * 0.4 + ext, 0); sCtx.lineTo(cellSize * 0.4 + ext + 4, 3);
           sCtx.stroke();
         }
 
-        sCtx.shadowBlur = 14;
-        sCtx.shadowColor = PALETTE.snakeHead;
-        sCtx.fillStyle = PALETTE.snakeHead;
-        sCtx.beginPath();
-        sCtx.ellipse(0, 0, cellSize * 0.52, cellSize * 0.46, 0, 0, Math.PI * 2);
-        sCtx.fill();
-        sCtx.shadowBlur = 0;
+        sCtx.shadowBlur = 14; sCtx.shadowColor = PALETTE.snakeHead; sCtx.fillStyle = PALETTE.snakeHead;
+        sCtx.beginPath(); sCtx.ellipse(0, 0, cellSize * 0.52, cellSize * 0.46, 0, 0, Math.PI * 2); sCtx.fill(); sCtx.shadowBlur = 0;
 
-        const eyeX = cellSize * 0.16;
-        const eyeY = cellSize * 0.22;
-        const eyeR = Math.max(2.5, cellSize * 0.12);
+        const eyeX = cellSize * 0.16, eyeY = cellSize * 0.22, eyeR = Math.max(2.5, cellSize * 0.12);
         [-1, 1].forEach(side => {
-          sCtx.fillStyle = '#ffffff';
-          sCtx.beginPath();
-          sCtx.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2);
-          sCtx.fill();
-
-          sCtx.fillStyle = '#090d16';
-          sCtx.beginPath();
-          sCtx.arc(eyeX + eyeR * 0.3, side * eyeY, eyeR * 0.55, 0, Math.PI * 2);
-          sCtx.fill();
+          sCtx.fillStyle = '#ffffff'; sCtx.beginPath(); sCtx.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2); sCtx.fill();
+          sCtx.fillStyle = '#090d16'; sCtx.beginPath(); sCtx.arc(eyeX + eyeR * 0.3, side * eyeY, eyeR * 0.55, 0, Math.PI * 2); sCtx.fill();
         });
-
         sCtx.restore();
       }
 
       snakeParticles.forEach(pt => {
-        sCtx.globalAlpha = Math.max(0, pt.life);
-        sCtx.fillStyle = pt.color;
-        sCtx.beginPath();
-        sCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        sCtx.fill();
+        sCtx.globalAlpha = Math.max(0, pt.life); sCtx.fillStyle = pt.color;
+        sCtx.beginPath(); sCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); sCtx.fill();
       });
       sCtx.globalAlpha = 1;
 
       snakePopups.forEach(pop => {
         sCtx.globalAlpha = Math.max(0, pop.life);
         sCtx.font = `bold ${Math.max(14, Math.round(cellSize * 0.7))}px sans-serif`;
-        sCtx.fillStyle = '#ffd166';
-        sCtx.textAlign = 'center';
-        sCtx.fillText(pop.text, pop.x, pop.y);
+        sCtx.fillStyle = '#ffd166'; sCtx.textAlign = 'center'; sCtx.fillText(pop.text, pop.x, pop.y);
       });
       sCtx.globalAlpha = 1;
-
       sCtx.restore();
     }
 
     // ================= ИГРА 3: АРКАНОИД PRO =================
     const aCanvas = document.getElementById('arkanoidCanvas');
     const aCtx = aCanvas.getContext('2d');
-    let aW = 480, aH = 600;
-    let arkLevel = 1;
-    let arkScore = 0;
-    let arkLives = 3;
-    let arkOver = false;
-    let arkWon = false;
-    let arkShake = 0;
-    let wideTimer = 0;
+    let aW = 480, aH = 600, arkLevel = 1, arkScore = 0, arkLives = 3;
+    let arkOver = false, arkWon = false, arkShake = 0, wideTimer = 0;
     let arkKeys = { left: false, right: false };
-
     let paddle = { x: 240, y: 550, w: 92, baseW: 92, h: 14 };
     let ball = { x: 240, y: 520, vx: 0, vy: 0, r: 8, speed: 340, stuck: true };
-    let ballTrail = [];
-    let bricks = [];
-    let powerups = [];
-    let arkParticles = [];
+    let ballTrail = [], bricks = [], powerups = [], arkParticles = [];
 
     const BRICK_COLORS = ['#ff2e88', '#ff9f1c', '#ffd166', '#38d39f', '#00e5ff'];
 
@@ -1396,19 +1270,20 @@
       const maxW = Math.max(280, wrap.clientWidth - 24);
       aH = Math.min(640, maxH);
       aW = Math.min(maxW, aH * 0.78);
-      aCanvas.width = aW;
-      aCanvas.height = aH;
+      aCanvas.width = aW; aCanvas.height = aH;
       paddle.baseW = Math.max(72, aW * 0.2);
       paddle.w = wideTimer > 0 ? paddle.baseW * 1.45 : paddle.baseW;
       paddle.y = aH - 36;
       ball.r = Math.max(6.5, aW * 0.017);
       buildArkanoidLevel(arkLevel, true);
+      paddle.x = Math.max(paddle.w / 2 + 4, Math.min(aW - paddle.w / 2 - 4, paddle.x));
+      if (ball.stuck) { ball.x = paddle.x; ball.y = paddle.y - paddle.h / 2 - ball.r - 2; }
     }
 
     function updateArkanoidHUD() {
       document.getElementById('ark-lives').textContent = arkLives;
       document.getElementById('ark-score').textContent = arkScore;
-      document.getElementById('ark-best').textContent = localStorage.getItem('arcade_ark_best') || 0;
+      document.getElementById('ark-best').textContent = storageGet('arcade_ark_best') || 0;
     }
 
     function setArkanoidLevel(lvl) {
@@ -1419,12 +1294,9 @@
     }
 
     function buildArkanoidLevel(lvl, keepBroken) {
-      const oldBricks = bricks;
+      const prevBricks = keepBroken ? bricks.slice() : [];
       bricks = [];
-      const cols = 8;
-      const rows = lvl === 1 ? 5 : lvl === 2 ? 6 : 7;
-      const gap = 6;
-      const sidePad = 14;
+      const cols = 8, rows = lvl === 1 ? 5 : lvl === 2 ? 6 : 7, gap = 6, sidePad = 14;
       const bw = (aW - sidePad * 2 - gap * (cols - 1)) / cols;
       const bh = Math.max(16, Math.min(24, aH * 0.034));
 
@@ -1432,21 +1304,18 @@
         for (let c = 0; c < cols; c++) {
           if (lvl === 2 && (r + c) % 4 === 0) continue;
           if (lvl === 3 && r === 3 && (c === 3 || c === 4)) continue;
-          const prev = keepBroken ? oldBricks.find(b => b.r === r && b.c === c) : null;
+          const prev = prevBricks.find(b => b.r === r && b.c === c);
           if (prev && !prev.alive) continue;
           const hp = (lvl === 3 && r === 0) ? 2 : 1;
           const dropChance = Math.random();
           const dropType = dropChance < 0.11 ? 'wide' : dropChance < 0.16 ? 'life' : dropChance < 0.24 ? 'bonus' : null;
           bricks.push({
             r, c,
-            x: sidePad + c * (bw + gap),
-            y: 44 + r * (bh + gap),
-            w: bw,
-            h: bh,
+            x: sidePad + c * (bw + gap), y: 44 + r * (bh + gap),
+            w: bw, h: bh,
             hp: prev ? prev.hp : hp,
             color: BRICK_COLORS[r % BRICK_COLORS.length],
-            alive: true,
-            dropType
+            alive: true, dropType
           });
         }
       }
@@ -1454,37 +1323,23 @@
 
     function resetBallToPaddle() {
       paddle.x = aW / 2;
-      ball.x = paddle.x;
-      ball.y = paddle.y - paddle.h / 2 - ball.r - 2;
-      ball.vx = 0;
-      ball.vy = 0;
-      ball.stuck = true;
-      ballTrail = [];
+      ball.x = paddle.x; ball.y = paddle.y - paddle.h / 2 - ball.r - 2;
+      ball.vx = 0; ball.vy = 0; ball.stuck = true; ballTrail = [];
     }
 
     function launchBall() {
       if (!ball.stuck || arkOver || arkWon) return;
       const angle = ((Math.random() - 0.5) * 0.9) - Math.PI / 2;
       ball.speed = 330 + (arkLevel - 1) * 35;
-      ball.vx = Math.cos(angle) * ball.speed;
-      ball.vy = Math.sin(angle) * ball.speed;
-      ball.stuck = false;
-      playSound('hit');
+      ball.vx = Math.cos(angle) * ball.speed; ball.vy = Math.sin(angle) * ball.speed;
+      ball.stuck = false; playSound('hit');
     }
 
     function resetArkanoidGame() {
-      arkScore = 0;
-      arkLives = 3;
-      arkOver = false;
-      arkWon = false;
-      arkShake = 0;
-      wideTimer = 0;
-      paddle.w = paddle.baseW;
-      powerups = [];
-      arkParticles = [];
+      arkScore = 0; arkLives = 3; arkOver = false; arkWon = false; arkShake = 0; wideTimer = 0;
+      paddle.w = paddle.baseW; powerups = []; arkParticles = [];
       document.getElementById('arkanoid-modal').style.display = 'none';
-      buildArkanoidLevel(arkLevel, false);
-      resetBallToPaddle();
+      setArkanoidLevel(arkLevel);
       updateArkanoidHUD();
     }
 
@@ -1492,14 +1347,12 @@
       const rect = aCanvas.getBoundingClientRect();
       const x = clientX - rect.left;
       paddle.x = Math.max(paddle.w / 2 + 4, Math.min(aW - paddle.w / 2 - 4, x));
-      if (ball.stuck) {
-        ball.x = paddle.x;
-      }
+      if (ball.stuck) ball.x = paddle.x;
     }
 
     aCanvas.addEventListener('mousemove', e => moveArkanoidPaddle(e.clientX));
-    aCanvas.addEventListener('mousedown', () => {
-      if (ball.stuck) launchBall();
+    aCanvas.addEventListener('mousedown', e => {
+      if (e.target === aCanvas && ball.stuck) launchBall();
     });
     aCanvas.addEventListener('touchstart', e => {
       e.preventDefault();
@@ -1513,61 +1366,46 @@
 
     function spawnBrickSparks(x, y, color) {
       for (let i = 0; i < 10; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 40 + Math.random() * 110;
-        arkParticles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          r: 2 + Math.random() * 2.5,
-          life: 1,
-          color
-        });
+        const ang = Math.random() * Math.PI * 2, spd = 40 + Math.random() * 110;
+        arkParticles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2 + Math.random() * 2.5, life: 1, color });
       }
     }
 
     function addArkScore(pts) {
       arkScore += pts;
-      const best = Number(localStorage.getItem('arcade_ark_best') || 0);
-      if (arkScore > best) localStorage.setItem('arcade_ark_best', arkScore);
+      const best = Number(storageGet('arcade_ark_best') || 0);
+      if (arkScore > best) storageSet('arcade_ark_best', arkScore);
       updateArkanoidHUD();
+    }
+
+    function showArkModal(title, text) {
+      document.getElementById('ark-modal-title').textContent = title;
+      document.getElementById('ark-modal-score').textContent = text;
+      document.getElementById('arkanoid-modal').style.display = 'flex';
     }
 
     function updateArkanoid(dt) {
       if (arkShake > 0) arkShake = Math.max(0, arkShake - dt * 26);
-
       if (wideTimer > 0) {
         wideTimer = Math.max(0, wideTimer - dt);
         paddle.w = wideTimer > 0 ? paddle.baseW * 1.45 : paddle.baseW;
       }
 
       for (let i = arkParticles.length - 1; i >= 0; i--) {
-        const pt = arkParticles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.life -= dt * 2.4;
+        const pt = arkParticles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt * 2.4;
         if (pt.life <= 0) arkParticles.splice(i, 1);
       }
 
       for (let i = powerups.length - 1; i >= 0; i--) {
-        const pu = powerups[i];
-        pu.y += pu.vy * dt;
+        const pu = powerups[i]; pu.y += pu.vy * dt;
         if (
-          pu.x + pu.r > paddle.x - paddle.w / 2 &&
-          pu.x - pu.r < paddle.x + paddle.w / 2 &&
-          pu.y + pu.r > paddle.y - paddle.h / 2 &&
-          pu.y - pu.r < paddle.y + paddle.h / 2
+          pu.x + pu.r > paddle.x - paddle.w / 2 && pu.x - pu.r < paddle.x + paddle.w / 2 &&
+          pu.y + pu.r > paddle.y - paddle.h / 2 && pu.y - pu.r < paddle.y + paddle.h / 2
         ) {
           playSound('powerup');
-          if (pu.type === 'wide') {
-            wideTimer = 9;
-            paddle.w = paddle.baseW * 1.45;
-          } else if (pu.type === 'life') {
-            arkLives++;
-            updateArkanoidHUD();
-          } else if (pu.type === 'bonus') {
-            addArkScore(50);
-          }
+          if (pu.type === 'wide') { wideTimer = 9; paddle.w = paddle.baseW * 1.45; }
+          else if (pu.type === 'life') { arkLives++; updateArkanoidHUD(); }
+          else if (pu.type === 'bonus') addArkScore(50);
           powerups.splice(i, 1);
           continue;
         }
@@ -1582,206 +1420,107 @@
       paddle.x = Math.max(paddle.w / 2 + 4, Math.min(aW - paddle.w / 2 - 4, paddle.x));
 
       if (ball.stuck) {
-        ball.x = paddle.x;
-        ball.y = paddle.y - paddle.h / 2 - ball.r - 2;
+        ball.x = paddle.x; ball.y = paddle.y - paddle.h / 2 - ball.r - 2;
         return;
       }
 
-      ball.x += ball.vx * dt;
-      ball.y += ball.vy * dt;
-
+      ball.x += ball.vx * dt; ball.y += ball.vy * dt;
       ballTrail.push({ x: ball.x, y: ball.y, alpha: 0.45 });
       if (ballTrail.length > 8) ballTrail.shift();
       ballTrail.forEach(tr => tr.alpha *= 0.84);
 
-      // Стены
-      if (ball.x - ball.r < 4) {
-        ball.x = ball.r + 4;
-        ball.vx = Math.abs(ball.vx);
-        playSound('wall');
-      } else if (ball.x + ball.r > aW - 4) {
-        ball.x = aW - ball.r - 4;
-        ball.vx = -Math.abs(ball.vx);
-        playSound('wall');
-      }
-      if (ball.y - ball.r < 4) {
-        ball.y = ball.r + 4;
-        ball.vy = Math.abs(ball.vy);
-        playSound('wall');
-      }
+      if (ball.x - ball.r < 4) { ball.x = ball.r + 4; ball.vx = Math.abs(ball.vx); playSound('wall'); }
+      else if (ball.x + ball.r > aW - 4) { ball.x = aW - ball.r - 4; ball.vx = -Math.abs(ball.vx); playSound('wall'); }
+      if (ball.y - ball.r < 4) { ball.y = ball.r + 4; ball.vy = Math.abs(ball.vy); playSound('wall'); }
 
-      // Платформа
       if (
         ball.vy > 0 &&
-        ball.y + ball.r >= paddle.y - paddle.h / 2 &&
-        ball.y - ball.r <= paddle.y + paddle.h / 2 &&
-        ball.x + ball.r >= paddle.x - paddle.w / 2 &&
-        ball.x - ball.r <= paddle.x + paddle.w / 2
+        ball.y + ball.r >= paddle.y - paddle.h / 2 && ball.y - ball.r <= paddle.y + paddle.h / 2 &&
+        ball.x + ball.r >= paddle.x - paddle.w / 2 && ball.x - ball.r <= paddle.x + paddle.w / 2
       ) {
         const hitOffset = (ball.x - paddle.x) / (paddle.w / 2);
         const bounceAngle = hitOffset * 1.05 - Math.PI / 2;
         ball.vx = Math.cos(bounceAngle) * ball.speed;
-        ball.vy = Math.sin(bounceAngle) * ball.speed;
-        if (ball.vy > -110) ball.vy = -110;
+        ball.vy = Math.min(-110, Math.sin(bounceAngle) * ball.speed);
         ball.y = paddle.y - paddle.h / 2 - ball.r - 1;
         playSound('hit');
       }
 
-      // Кирпичи
       for (const b of bricks) {
         if (!b.alive) continue;
-        if (
-          ball.x + ball.r > b.x &&
-          ball.x - ball.r < b.x + b.w &&
-          ball.y + ball.r > b.y &&
-          ball.y - ball.r < b.y + b.h
-        ) {
+        if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
           b.hp--;
           if (b.hp <= 0) {
-            b.alive = false;
-            addArkScore(15);
-            spawnBrickSparks(b.x + b.w / 2, b.y + b.h / 2, b.color);
-            playSound('brick');
-            if (b.dropType) {
-              powerups.push({
-                x: b.x + b.w / 2,
-                y: b.y + b.h / 2,
-                vy: 135,
-                r: 12,
-                type: b.dropType
-              });
-            }
-          } else {
-            addArkScore(5);
-            playSound('hit');
-          }
+            b.alive = false; addArkScore(15);
+            spawnBrickSparks(b.x + b.w / 2, b.y + b.h / 2, b.color); playSound('brick');
+            if (b.dropType) powerups.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, vy: 135, r: 12, type: b.dropType });
+          } else { addArkScore(5); playSound('hit'); }
           ball.vy = -ball.vy;
           break;
         }
       }
 
-      // Проверка победы на уровне
       if (bricks.length > 0 && bricks.every(b => !b.alive)) {
         playSound('win');
-        if (arkLevel < 3) {
-          setArkanoidLevel(arkLevel + 1);
-        } else {
-          arkWon = true;
-          document.getElementById('ark-modal-title').textContent = 'ПОБЕДА! 🏆';
-          document.getElementById('ark-modal-desc').innerHTML = `Все уровни пройдены! Счёт: <strong style="color:var(--retro-gold);">${arkScore}</strong>`;
-          document.getElementById('arkanoid-modal').style.display = 'flex';
-        }
+        if (arkLevel < 3) setArkanoidLevel(arkLevel + 1);
+        else { arkWon = true; showArkModal('ПОБЕДА! 🏆', `Все уровни пройдены! Счёт: ${arkScore}`); }
       }
 
-      // Потеря мяча
       if (ball.y - ball.r > aH) {
-        arkLives--;
-        arkShake = 9;
-        updateArkanoidHUD();
-        if (arkLives <= 0) {
-          arkOver = true;
-          playSound('over');
-          document.getElementById('ark-modal-title').textContent = 'GAME OVER';
-          document.getElementById('ark-modal-desc').innerHTML = `Твой счёт: <strong style="color:var(--retro-gold);">${arkScore}</strong>`;
-          document.getElementById('arkanoid-modal').style.display = 'flex';
-        } else {
-          playSound('wall');
-          resetBallToPaddle();
-        }
+        arkLives--; arkShake = 9; updateArkanoidHUD();
+        if (arkLives <= 0) { arkOver = true; playSound('over'); showArkModal('GAME OVER', String(arkScore)); }
+        else { playSound('wall'); resetBallToPaddle(); }
       }
     }
 
     function drawArkanoid(now) {
       aCtx.save();
-      if (arkShake > 0.2) {
-        aCtx.translate((Math.random() - 0.5) * arkShake, (Math.random() - 0.5) * arkShake);
-      }
+      if (arkShake > 0.2) aCtx.translate((Math.random() - 0.5) * arkShake, (Math.random() - 0.5) * arkShake);
 
-      aCtx.fillStyle = PALETTE.tableBg;
-      aCtx.fillRect(0, 0, aW, aH);
+      aCtx.fillStyle = PALETTE.tableBg; aCtx.fillRect(0, 0, aW, aH);
+      aCtx.strokeStyle = PALETTE.line; aCtx.lineWidth = 2; aCtx.strokeRect(3, 3, aW - 6, aH - 6);
 
-      aCtx.strokeStyle = PALETTE.line;
-      aCtx.lineWidth = 2;
-      aCtx.strokeRect(3, 3, aW - 6, aH - 6);
-
-      // Кирпичи
       bricks.forEach(b => {
         if (!b.alive) return;
-        aCtx.fillStyle = b.color;
-        aCtx.beginPath();
-        aCtx.roundRect(b.x, b.y, b.w, b.h, 5);
-        aCtx.fill();
-
-        if (b.hp > 1) {
-          aCtx.strokeStyle = '#ffffff';
-          aCtx.lineWidth = 2;
-          aCtx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
-        }
+        aCtx.fillStyle = b.color; aCtx.beginPath(); aCtx.roundRect(b.x, b.y, b.w, b.h, 5); aCtx.fill();
+        if (b.hp > 1) { aCtx.strokeStyle = '#ffffff'; aCtx.lineWidth = 2; aCtx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4); }
       });
 
-      // Бонусные капсулы
       powerups.forEach(pu => {
         const label = pu.type === 'wide' ? 'Ш' : pu.type === 'life' ? '+1' : 'x2';
         const col = pu.type === 'wide' ? '#00e5ff' : pu.type === 'life' ? '#63ffa2' : '#ffd166';
-        aCtx.fillStyle = col;
-        aCtx.beginPath();
-        aCtx.roundRect(pu.x - pu.r, pu.y - pu.r * 0.75, pu.r * 2, pu.r * 1.5, 7);
-        aCtx.fill();
-        aCtx.fillStyle = '#090c14';
-        aCtx.font = '800 11px sans-serif';
-        aCtx.textAlign = 'center';
-        aCtx.textBaseline = 'middle';
+        aCtx.fillStyle = col; aCtx.beginPath(); aCtx.roundRect(pu.x - pu.r, pu.y - pu.r * 0.75, pu.r * 2, pu.r * 1.5, 7); aCtx.fill();
+        aCtx.fillStyle = '#090c14'; aCtx.font = '800 11px sans-serif'; aCtx.textAlign = 'center'; aCtx.textBaseline = 'middle';
         aCtx.fillText(label, pu.x, pu.y + 0.5);
       });
 
-      // След мяча
       ballTrail.forEach((tr, idx) => {
-        aCtx.globalAlpha = tr.alpha * 0.45;
-        aCtx.fillStyle = PALETTE.ballGlow;
-        aCtx.beginPath();
-        aCtx.arc(tr.x, tr.y, ball.r * (0.4 + (idx / ballTrail.length) * 0.5), 0, Math.PI * 2);
-        aCtx.fill();
+        aCtx.globalAlpha = tr.alpha * 0.45; aCtx.fillStyle = PALETTE.ballGlow;
+        aCtx.beginPath(); aCtx.arc(tr.x, tr.y, ball.r * (0.4 + (idx / ballTrail.length) * 0.5), 0, Math.PI * 2); aCtx.fill();
       });
       aCtx.globalAlpha = 1;
 
-      // Платформа
-      aCtx.shadowBlur = 14;
-      aCtx.shadowColor = wideTimer > 0 ? '#00e5ff' : PALETTE.paddle;
+      aCtx.shadowBlur = 14; aCtx.shadowColor = wideTimer > 0 ? '#00e5ff' : PALETTE.paddle;
       aCtx.fillStyle = wideTimer > 0 ? '#00e5ff' : PALETTE.paddle;
-      aCtx.beginPath();
-      aCtx.roundRect(paddle.x - paddle.w / 2, paddle.y - paddle.h / 2, paddle.w, paddle.h, 7);
-      aCtx.fill();
+      aCtx.beginPath(); aCtx.roundRect(paddle.x - paddle.w / 2, paddle.y - paddle.h / 2, paddle.w, paddle.h, 7); aCtx.fill();
       aCtx.shadowBlur = 0;
 
-      // Мяч
-      aCtx.shadowBlur = 14;
-      aCtx.shadowColor = PALETTE.ballGlow;
-      aCtx.fillStyle = PALETTE.ball;
-      aCtx.beginPath();
-      aCtx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-      aCtx.fill();
-      aCtx.shadowBlur = 0;
+      aCtx.shadowBlur = 14; aCtx.shadowColor = PALETTE.ballGlow; aCtx.fillStyle = PALETTE.ball;
+      aCtx.beginPath(); aCtx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); aCtx.fill(); aCtx.shadowBlur = 0;
 
-      // Частицы
       arkParticles.forEach(pt => {
-        aCtx.globalAlpha = Math.max(0, pt.life);
-        aCtx.fillStyle = pt.color;
-        aCtx.beginPath();
-        aCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        aCtx.fill();
+        aCtx.globalAlpha = Math.max(0, pt.life); aCtx.fillStyle = pt.color;
+        aCtx.beginPath(); aCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); aCtx.fill();
       });
       aCtx.globalAlpha = 1;
 
       if (ball.stuck && !arkOver && !arkWon) {
         const blink = 0.5 + 0.5 * Math.sin(now * 0.008);
         aCtx.globalAlpha = 0.5 + blink * 0.5;
-        aCtx.font = '700 13px sans-serif';
-        aCtx.fillStyle = '#ffffff';
-        aCtx.textAlign = 'center';
-        aCtx.fillText('Кликни или коснись экрана для запуска', aW / 2, paddle.y - 26);
+        aCtx.font = '700 13px sans-serif'; aCtx.fillStyle = '#ffffff'; aCtx.textAlign = 'center';
+        aCtx.fillText('Кликни, нажми Пробел или коснись экрана', aW / 2, paddle.y - 26);
         aCtx.globalAlpha = 1;
       }
-
       aCtx.restore();
     }
 
