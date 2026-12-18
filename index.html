@@ -147,7 +147,7 @@
     }
 
     .cover-hockey { background: linear-gradient(135deg, #003852 0%, #091326 50%, #4d0d34 100%); }
-    .cover-snake { background: linear-gradient(135deg, #0d3b2e 0%, #102a43 55%, #1d4e3e 100%); }
+    .cover-snake { background: linear-gradient(135deg, #1b4332 0%, #0f291e 55%, #2d6a4f 100%); }
     .cover-arkanoid { background: linear-gradient(135deg, #5c2b06 0%, #161b2e 55%, #4a1536 100%); }
 
     .card-status {
@@ -384,7 +384,7 @@
         </div>
         <div class="card-body">
           <h3>Змейка Pro</h3>
-          <p>Плавное скольжение, живая голова с глазами и языком, волна после еды, 4 режима (включая рандомные препятствия) и рекорды.</p>
+          <p>Реалистичная зелёная змейка, классическое поле, фрукты и овощи, 4 режима (включая рандомные препятствия) и рекорды.</p>
           <button class="play-btn snake-btn" type="button">Играть</button>
         </div>
       </article>
@@ -563,10 +563,10 @@
       p2: '#ff2e88',
       puck: '#ffffff',
       puckGlow: '#00e5ff',
-      snakeHead: '#00f5d4',
-      snakeBody: '#00bbf9',
-      snakePattern: '#9bf6ff',
-      food: '#ff2e88',
+      snakeLight: '#52b788',
+      snakeMid: '#2d6a4f',
+      snakeDark: '#1b4332',
+      snakePattern: '#95d5b2',
       paddle: '#ff9f1c',
       ball: '#ffffff',
       ballGlow: '#ff9f1c'
@@ -1024,10 +1024,11 @@
     const sCanvas = document.getElementById('snakeCanvas');
     const sCtx = sCanvas.getContext('2d');
     const GRID = 20;
+    const PRODUCE_TYPES = ['apple', 'strawberry', 'orange', 'banana', 'grapes', 'carrot', 'broccoli', 'eggplant'];
     let cellSize = 24;
     let sMode = 'classic';
     let snake = [], prevSnake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
-    let food = { x: 15, y: 10 }, walls = [];
+    let food = { x: 15, y: 10, type: 'apple' }, walls = [];
     let snakeScore = 0, snakeStepMs = 135, stepAccum = 0, snakeOver = false, snakeShake = 0, gulpPulse = 0;
     let snakeParticles = [], snakePopups = [];
 
@@ -1053,17 +1054,15 @@
       resetSnake();
     }
 
-    // Рандомные препятствия с безопасной зоной вокруг старта змейки
     function buildWalls() {
       walls = [];
       if (sMode !== 'walls') return;
 
-      const targetCount = 12 + Math.floor(Math.random() * 5); // 12–16 блоков
+      const targetCount = 12 + Math.floor(Math.random() * 5);
       let attempts = 0;
 
       const isBlocked = (x, y) => {
         if (x < 1 || x >= GRID - 1 || y < 1 || y >= GRID - 1) return true;
-        // Безопасный коридор вокруг старта (10,10 -> 14,10)
         if (y >= 8 && y <= 12 && x >= 6 && x <= 14) return true;
         return walls.some(w => w.x === x && w.y === y);
       };
@@ -1091,12 +1090,30 @@
       }
     }
 
+    function getProduceColor(type) {
+      const map = {
+        apple: '#e63946',
+        strawberry: '#ff2e63',
+        orange: '#fb8500',
+        banana: '#ffd166',
+        grapes: '#8338ec',
+        carrot: '#f77f00',
+        broccoli: '#2b9348',
+        eggplant: '#5a189a'
+      };
+      return map[type] || '#e63946';
+    }
+
     function spawnFood() {
-      let valid = false, guard = 0;
+      let valid = false, guard = 0, gx = 15, gy = 10;
       while (!valid && guard++ < 500) {
-        food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
-        valid = !snake.some(s => s.x === food.x && s.y === food.y) && !walls.some(w => w.x === food.x && w.y === food.y);
+        gx = Math.floor(Math.random() * GRID);
+        gy = Math.floor(Math.random() * GRID);
+        valid = !snake.some(s => s.x === gx && s.y === gy) && !walls.some(w => w.x === gx && w.y === gy);
       }
+      let nextType = PRODUCE_TYPES[Math.floor(Math.random() * PRODUCE_TYPES.length)];
+      if (nextType === food.type) nextType = PRODUCE_TYPES[(PRODUCE_TYPES.indexOf(nextType) + 1) % PRODUCE_TYPES.length];
+      food = { x: gx, y: gy, type: nextType };
     }
 
     function resetSnake() {
@@ -1116,7 +1133,6 @@
       nextDir = { x: dx, y: dy };
     }
 
-    // Работает на любой раскладке (EN / RU) через e.code
     window.addEventListener('keydown', e => {
       if (activeGame === 'snake') {
         const c = e.code;
@@ -1186,7 +1202,7 @@
         const best = Number(storageGet(getSnakeBestKey()) || 0);
         if (snakeScore > best) storageSet(getSnakeBestKey(), snakeScore);
         updateSnakeHUD(); playSound('eat'); gulpPulse = 1;
-        spawnEatEffects(food.x, food.y, pts, PALETTE.food);
+        spawnEatEffects(food.x, food.y, pts, getProduceColor(food.type));
         prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
         spawnFood();
         if (sMode === 'speed' && snakeStepMs > 58) snakeStepMs = Math.max(58, snakeStepMs - 4);
@@ -1229,71 +1245,201 @@
       return { x: prev.x + (curr.x - prev.x) * alpha, y: prev.y + (curr.y - prev.y) * alpha };
     }
 
+    function drawProduce(cx, cy, r, type, now) {
+      sCtx.save();
+      sCtx.translate(cx, cy);
+      const bob = Math.sin(now * 0.006 + cx) * 0.06;
+      sCtx.rotate(bob);
+
+      if (type === 'apple') {
+        sCtx.fillStyle = '#d62828';
+        sCtx.beginPath();
+        sCtx.arc(-r * 0.22, r * 0.08, r * 0.62, 0, Math.PI * 2);
+        sCtx.arc(r * 0.22, r * 0.08, r * 0.62, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.fillStyle = 'rgba(255,255,255,0.35)';
+        sCtx.beginPath(); sCtx.arc(-r * 0.38, -r * 0.16, r * 0.18, 0, Math.PI * 2); sCtx.fill();
+        sCtx.strokeStyle = '#5c3a21'; sCtx.lineWidth = Math.max(2, r * 0.16);
+        sCtx.beginPath(); sCtx.moveTo(0, -r * 0.35); sCtx.quadraticCurveTo(r * 0.1, -r * 0.9, r * 0.28, -r * 0.95); sCtx.stroke();
+        sCtx.fillStyle = '#52b788';
+        sCtx.beginPath(); sCtx.ellipse(r * 0.35, -r * 0.68, r * 0.34, r * 0.16, -0.4, 0, Math.PI * 2); sCtx.fill();
+      } else if (type === 'strawberry') {
+        sCtx.fillStyle = '#ff2e63';
+        sCtx.beginPath();
+        sCtx.moveTo(0, r * 0.88);
+        sCtx.quadraticCurveTo(-r * 0.85, r * 0.15, -r * 0.62, -r * 0.48);
+        sCtx.quadraticCurveTo(0, -r * 0.72, r * 0.62, -r * 0.48);
+        sCtx.quadraticCurveTo(r * 0.85, r * 0.15, 0, r * 0.88);
+        sCtx.fill();
+        sCtx.fillStyle = '#ffe5ec';
+        [[-0.25, -0.05], [0.25, -0.05], [0, 0.32], [-0.2, 0.52], [0.2, 0.52]].forEach(([sx, sy]) => {
+          sCtx.beginPath(); sCtx.arc(sx * r, sy * r, r * 0.08, 0, Math.PI * 2); sCtx.fill();
+        });
+        sCtx.fillStyle = '#40916c';
+        sCtx.beginPath(); sCtx.ellipse(0, -r * 0.56, r * 0.55, r * 0.2, 0, 0, Math.PI * 2); sCtx.fill();
+      } else if (type === 'orange') {
+        sCtx.fillStyle = '#fb8500';
+        sCtx.beginPath(); sCtx.arc(0, r * 0.06, r * 0.76, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = 'rgba(255,255,255,0.28)';
+        sCtx.beginPath(); sCtx.arc(-r * 0.28, -r * 0.22, r * 0.2, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#52b788';
+        sCtx.beginPath(); sCtx.ellipse(r * 0.2, -r * 0.72, r * 0.32, r * 0.15, -0.35, 0, Math.PI * 2); sCtx.fill();
+      } else if (type === 'banana') {
+        sCtx.strokeStyle = '#ffd166'; sCtx.lineWidth = Math.max(4, r * 0.44); sCtx.lineCap = 'round';
+        sCtx.beginPath(); sCtx.arc(0, -r * 0.2, r * 0.85, 0.35, Math.PI - 0.35); sCtx.stroke();
+        sCtx.fillStyle = '#6c584c';
+        sCtx.beginPath(); sCtx.arc(-r * 0.78, r * 0.15, r * 0.12, 0, Math.PI * 2); sCtx.fill();
+      } else if (type === 'grapes') {
+        sCtx.fillStyle = '#8338ec';
+        [[-0.36, -0.15], [0, -0.15], [0.36, -0.15], [-0.18, 0.2], [0.18, 0.2], [0, 0.56]].forEach(([gx, gy]) => {
+          sCtx.beginPath(); sCtx.arc(gx * r, gy * r, r * 0.28, 0, Math.PI * 2); sCtx.fill();
+        });
+        sCtx.strokeStyle = '#52b788'; sCtx.lineWidth = Math.max(2, r * 0.14);
+        sCtx.beginPath(); sCtx.moveTo(0, -r * 0.42); sCtx.lineTo(0, -r * 0.85); sCtx.stroke();
+      } else if (type === 'carrot') {
+        sCtx.rotate(0.65);
+        sCtx.fillStyle = '#f77f00';
+        sCtx.beginPath();
+        sCtx.moveTo(-r * 0.42, -r * 0.45);
+        sCtx.lineTo(r * 0.42, -r * 0.45);
+        sCtx.lineTo(0, r * 0.95);
+        sCtx.closePath();
+        sCtx.fill();
+        sCtx.fillStyle = '#52b788';
+        sCtx.beginPath(); sCtx.ellipse(-r * 0.2, -r * 0.68, r * 0.14, r * 0.34, -0.3, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath(); sCtx.ellipse(r * 0.2, -r * 0.68, r * 0.14, r * 0.34, 0.3, 0, Math.PI * 2); sCtx.fill();
+      } else if (type === 'broccoli') {
+        sCtx.fillStyle = '#a7c957';
+        sCtx.fillRect(-r * 0.18, r * 0.1, r * 0.36, r * 0.72);
+        sCtx.fillStyle = '#2b9348';
+        [[-0.38, -0.15], [0.38, -0.15], [0, -0.38]].forEach(([bx, by]) => {
+          sCtx.beginPath(); sCtx.arc(bx * r, by * r, r * 0.42, 0, Math.PI * 2); sCtx.fill();
+        });
+      } else {
+        sCtx.rotate(-0.55);
+        sCtx.fillStyle = '#5a189a';
+        sCtx.beginPath(); sCtx.ellipse(0, r * 0.14, r * 0.48, r * 0.74, 0, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#52b788';
+        sCtx.beginPath(); sCtx.ellipse(0, -r * 0.56, r * 0.34, r * 0.18, 0, 0, Math.PI * 2); sCtx.fill();
+      }
+
+      sCtx.restore();
+    }
+
     function drawSnake(now) {
       const alpha = snakeOver ? 1 : Math.min(1, stepAccum / snakeStepMs);
-      const pulse = 1 + Math.sin(now * 0.007) * 0.1;
+      const pulse = 1 + Math.sin(now * 0.007) * 0.08;
 
       sCtx.save();
       if (snakeShake > 0.2) sCtx.translate((Math.random() - 0.5) * snakeShake, (Math.random() - 0.5) * snakeShake);
 
-      sCtx.fillStyle = PALETTE.tableBg; sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
-
-      sCtx.strokeStyle = PALETTE.line; sCtx.globalAlpha = 0.22; sCtx.lineWidth = 1;
-      for (let i = 0; i <= GRID; i++) {
-        sCtx.beginPath(); sCtx.moveTo(i * cellSize, 0); sCtx.lineTo(i * cellSize, sCanvas.height); sCtx.stroke();
-        sCtx.beginPath(); sCtx.moveTo(0, i * cellSize); sCtx.lineTo(sCanvas.width, i * cellSize); sCtx.stroke();
+      // Классическое шахматное поле
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          sCtx.fillStyle = (r + c) % 2 === 0 ? '#243d29' : '#1d3322';
+          sCtx.fillRect(c * cellSize, r * cellSize, cellSize + 0.5, cellSize + 0.5);
+        }
       }
-      sCtx.globalAlpha = 1;
+      sCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      sCtx.lineWidth = 2;
+      sCtx.strokeRect(1, 1, sCanvas.width - 2, sCanvas.height - 2);
 
+      // Препятствия
       walls.forEach(w => {
         const x = w.x * cellSize + 2, y = w.y * cellSize + 2, s = cellSize - 4;
-        sCtx.fillStyle = '#475569'; sCtx.beginPath(); sCtx.roundRect(x, y, s, s, 6); sCtx.fill();
+        sCtx.fillStyle = '#5c6b73'; sCtx.beginPath(); sCtx.roundRect(x, y, s, s, 5); sCtx.fill();
         sCtx.strokeStyle = 'rgba(255,255,255,0.22)'; sCtx.lineWidth = 1.5; sCtx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
       });
 
-      const fx = (food.x + 0.5) * cellSize, fy = (food.y + 0.5) * cellSize, fr = cellSize * 0.38 * pulse;
-      sCtx.shadowBlur = 16; sCtx.shadowColor = PALETTE.food; sCtx.fillStyle = PALETTE.food;
-      sCtx.beginPath(); sCtx.arc(fx, fy, fr, 0, Math.PI * 2); sCtx.fill(); sCtx.shadowBlur = 0;
+      // Фрукты и овощи
+      const fx = (food.x + 0.5) * cellSize, fy = (food.y + 0.5) * cellSize;
+      drawProduce(fx, fy, cellSize * 0.48 * pulse, food.type, now);
 
-      sCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      sCtx.beginPath(); sCtx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.24, 0, Math.PI * 2); sCtx.fill();
-
+      // Реалистичная зелёная змейка (непрерывный контур + чешуйчатый узор)
       const pts = snake.map((_, idx) => getInterpolatedPos(idx, alpha));
-      for (let i = pts.length - 1; i >= 1; i--) {
-        const p = pts[i], cx = (p.x + 0.5) * cellSize, cy = (p.y + 0.5) * cellSize;
-        const taper = Math.max(0.45, 1 - (i / (pts.length + 2)) * 0.45);
-        const wave = gulpPulse > 0 ? Math.max(0, 1 - Math.abs(i - (1 - gulpPulse) * pts.length) * 0.35) * 0.18 : 0;
-        const radius = cellSize * 0.44 * taper * (1 + wave);
-
-        sCtx.fillStyle = PALETTE.snakeBody; sCtx.beginPath(); sCtx.arc(cx, cy, radius, 0, Math.PI * 2); sCtx.fill();
-        if (i % 2 === 1) {
-          sCtx.fillStyle = PALETTE.snakePattern; sCtx.globalAlpha = 0.55;
-          sCtx.beginPath(); sCtx.arc(cx, cy, radius * 0.38, 0, Math.PI * 2); sCtx.fill(); sCtx.globalAlpha = 1;
-        }
-      }
-
       if (pts.length > 0) {
+        // Тень под змейкой
+        sCtx.save();
+        sCtx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        sCtx.lineCap = 'round';
+        sCtx.lineJoin = 'round';
+        sCtx.lineWidth = cellSize * 0.78;
+        sCtx.beginPath();
+        pts.forEach((p, idx) => {
+          const cx = (p.x + 0.5) * cellSize, cy = (p.y + 0.62) * cellSize;
+          if (idx === 0) sCtx.moveTo(cx, cy); else sCtx.lineTo(cx, cy);
+        });
+        sCtx.stroke();
+        sCtx.restore();
+
+        // Сегменты тела с сужением к хвосту и чешуйками
+        for (let i = pts.length - 1; i >= 1; i--) {
+          const p = pts[i], cx = (p.x + 0.5) * cellSize, cy = (p.y + 0.5) * cellSize;
+          const t = i / Math.max(1, pts.length);
+          const taper = Math.max(0.42, 1 - t * 0.55);
+          const wave = gulpPulse > 0 ? Math.max(0, 1 - Math.abs(i - (1 - gulpPulse) * pts.length) * 0.35) * 0.16 : 0;
+          const radius = cellSize * 0.45 * taper * (1 + wave);
+
+          const grad = sCtx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.25, radius * 0.1, cx, cy, radius);
+          grad.addColorStop(0, PALETTE.snakeLight);
+          grad.addColorStop(0.65, PALETTE.snakeMid);
+          grad.addColorStop(1, PALETTE.snakeDark);
+
+          sCtx.fillStyle = grad;
+          sCtx.beginPath();
+          sCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          sCtx.fill();
+
+          if (i % 2 === 1 && i < pts.length - 1) {
+            sCtx.fillStyle = PALETTE.snakePattern;
+            sCtx.globalAlpha = 0.45;
+            sCtx.beginPath();
+            sCtx.ellipse(cx, cy, radius * 0.45, radius * 0.26, 0, 0, Math.PI * 2);
+            sCtx.fill();
+            sCtx.globalAlpha = 1;
+          }
+        }
+
+        // Реалистичная голова змеи
         const hp = pts[0], hx = (hp.x + 0.5) * cellSize, hy = (hp.y + 0.5) * cellSize, angle = Math.atan2(dir.y, dir.x);
         sCtx.save(); sCtx.translate(hx, hy); sCtx.rotate(angle);
 
+        // Раздвоенный язык
         const tongueCycle = Math.sin(now * 0.008);
-        if (tongueCycle > 0.35 && !snakeOver) {
-          const ext = (tongueCycle - 0.35) * cellSize * 0.55;
-          sCtx.strokeStyle = '#ff4d6d'; sCtx.lineWidth = Math.max(1.5, cellSize * 0.08);
+        if (tongueCycle > 0.25 && !snakeOver) {
+          const ext = (tongueCycle - 0.25) * cellSize * 0.58;
+          sCtx.strokeStyle = '#e63946'; sCtx.lineWidth = Math.max(1.5, cellSize * 0.075);
           sCtx.beginPath();
-          sCtx.moveTo(cellSize * 0.4, 0); sCtx.lineTo(cellSize * 0.4 + ext, 0);
-          sCtx.lineTo(cellSize * 0.4 + ext + 4, -3);
-          sCtx.moveTo(cellSize * 0.4 + ext, 0); sCtx.lineTo(cellSize * 0.4 + ext + 4, 3);
+          sCtx.moveTo(cellSize * 0.42, 0);
+          sCtx.lineTo(cellSize * 0.42 + ext, 0);
+          sCtx.lineTo(cellSize * 0.42 + ext + 4.5, -3.5);
+          sCtx.moveTo(cellSize * 0.42 + ext, 0);
+          sCtx.lineTo(cellSize * 0.42 + ext + 4.5, 3.5);
           sCtx.stroke();
         }
 
-        sCtx.shadowBlur = 14; sCtx.shadowColor = PALETTE.snakeHead; sCtx.fillStyle = PALETTE.snakeHead;
-        sCtx.beginPath(); sCtx.ellipse(0, 0, cellSize * 0.52, cellSize * 0.46, 0, 0, Math.PI * 2); sCtx.fill(); sCtx.shadowBlur = 0;
+        // Форма головы змеи
+        const headGrad = sCtx.createLinearGradient(-cellSize * 0.4, 0, cellSize * 0.55, 0);
+        headGrad.addColorStop(0, PALETTE.snakeDark);
+        headGrad.addColorStop(0.55, PALETTE.snakeMid);
+        headGrad.addColorStop(1, PALETTE.snakeLight);
 
-        const eyeX = cellSize * 0.16, eyeY = cellSize * 0.22, eyeR = Math.max(2.5, cellSize * 0.12);
+        sCtx.fillStyle = headGrad;
+        sCtx.beginPath();
+        sCtx.moveTo(-cellSize * 0.42, -cellSize * 0.36);
+        sCtx.quadraticCurveTo(cellSize * 0.08, -cellSize * 0.54, cellSize * 0.54, -cellSize * 0.22);
+        sCtx.quadraticCurveTo(cellSize * 0.62, 0, cellSize * 0.54, cellSize * 0.22);
+        sCtx.quadraticCurveTo(cellSize * 0.08, cellSize * 0.54, -cellSize * 0.42, cellSize * 0.36);
+        sCtx.closePath();
+        sCtx.fill();
+
+        // Глаза с вертикальными зрачками
+        const eyeX = cellSize * 0.14, eyeY = cellSize * 0.24, eyeR = Math.max(2.6, cellSize * 0.13);
         [-1, 1].forEach(side => {
-          sCtx.fillStyle = '#ffffff'; sCtx.beginPath(); sCtx.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2); sCtx.fill();
-          sCtx.fillStyle = '#090d16'; sCtx.beginPath(); sCtx.arc(eyeX + eyeR * 0.3, side * eyeY, eyeR * 0.55, 0, Math.PI * 2); sCtx.fill();
+          sCtx.fillStyle = '#f4d35e';
+          sCtx.beginPath(); sCtx.arc(eyeX, side * eyeY, eyeR, 0, Math.PI * 2); sCtx.fill();
+          sCtx.fillStyle = '#0b130d';
+          sCtx.beginPath(); sCtx.ellipse(eyeX + eyeR * 0.2, side * eyeY, eyeR * 0.32, eyeR * 0.72, 0, 0, Math.PI * 2); sCtx.fill();
         });
         sCtx.restore();
       }
