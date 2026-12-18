@@ -461,7 +461,7 @@
 
     <div class="canvas-wrap" id="snake-wrap">
       <canvas id="snakeCanvas" class="snake-canvas"></canvas>
-      <div class="hint-bar" id="snake-hint">Управление: стрелки или WASD • Собирай плоды и ставь рекорды</div>
+      <div class="hint-bar" id="snake-hint">Управление: стрелки или WASD (на любой раскладке)</div>
 
       <div class="dpad">
         <div></div>
@@ -507,7 +507,7 @@
 
     <div class="canvas-wrap" id="arkanoid-wrap">
       <canvas id="arkanoidCanvas" class="arkanoid-canvas"></canvas>
-      <div class="hint-bar" id="arkanoid-hint">Мышь / палец или ← → • Разбей все кирпичи и лови бонусы</div>
+      <div class="hint-bar" id="arkanoid-hint">Мышь / палец или ← → / A D • Разбей все кирпичи</div>
 
       <div id="arkanoid-modal" class="modal-overlay">
         <div class="modal-card">
@@ -867,13 +867,26 @@
       if (hMode !== 'pvp') {
         const homeY = p2.r * 2.1, sf = hMode === 'easy' ? 0.08 : 0.16;
         let targetX = W / 2, targetY = homeY;
-        if (puck.y < H * 0.5) {
-          if (puck.y < p2.y) { targetX = puck.x < W / 2 ? puck.x + p2.r * 1.6 : puck.x - p2.r * 1.6; targetY = Math.max(p2.r + 6, puck.y - p2.r * 0.9); }
-          else { targetX = puck.x + botAimOffset * 0.35; targetY = Math.min(H * 0.45, puck.y + 4); }
+
+        // Анти-застревание в верхних углах
+        const inTopCorner = puck.y < p2.r * 2.8 && (puck.x < p2.r * 2.4 || puck.x > W - p2.r * 2.4);
+        if (inTopCorner) {
+          targetX = W / 2;
+          targetY = Math.max(homeY, p2.r * 3.0);
+        } else if (puck.y < H * 0.5) {
+          if (puck.y < p2.y) {
+            targetX = puck.x < W / 2 ? puck.x + p2.r * 1.6 : puck.x - p2.r * 1.6;
+            targetY = Math.max(p2.r + 6, puck.y - p2.r * 0.9);
+          } else {
+            targetX = puck.x + botAimOffset * 0.35;
+            targetY = Math.min(H * 0.45, puck.y + 4);
+          }
         } else if (puck.vy < -0.5) {
-          targetX = Math.max(W * 0.25, Math.min(W * 0.75, predictPuckX(homeY + 10))); targetY = homeY + 8;
+          targetX = Math.max(W * 0.25, Math.min(W * 0.75, predictPuckX(homeY + 10)));
+          targetY = homeY + 8;
         } else {
-          targetX = W / 2 + (puck.x - W / 2) * 0.3; targetY = homeY;
+          targetX = W / 2 + (puck.x - W / 2) * 0.3;
+          targetY = homeY;
         }
         p2.tx += (targetX - p2.tx) * sf; p2.ty += (targetY - p2.ty) * sf;
       }
@@ -908,6 +921,12 @@
         }
         collidePaddle(p1, PALETTE.p1, false);
         collidePaddle(p2, PALETTE.p2, hMode !== 'pvp');
+
+        // Мягкое выталкивание шайбы, если её всё-таки зажало в углу
+        if (puck.y < puck.r + 10 && puck.x < puck.r + 10) { puck.vx += 0.4; puck.vy += 0.4; }
+        if (puck.y < puck.r + 10 && puck.x > W - puck.r - 10) { puck.vx -= 0.4; puck.vy += 0.4; }
+        if (puck.y > H - puck.r - 10 && puck.x < puck.r + 10) { puck.vx += 0.4; puck.vy -= 0.4; }
+        if (puck.y > H - puck.r - 10 && puck.x > W - puck.r - 10) { puck.vx -= 0.4; puck.vy -= 0.4; }
       }
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.04;
@@ -1057,24 +1076,26 @@
       nextDir = { x: dx, y: dy };
     }
 
+    // Работает на любой раскладке (EN / RU) через e.code
     window.addEventListener('keydown', e => {
       if (activeGame === 'snake') {
-        const k = e.key.toLowerCase();
-        if (k === 'arrowup' || k === 'w') { e.preventDefault(); setSnakeDir(0, -1); }
-        else if (k === 'arrowdown' || k === 's') { e.preventDefault(); setSnakeDir(0, 1); }
-        else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); setSnakeDir(-1, 0); }
-        else if (k === 'arrowright' || k === 'd') { e.preventDefault(); setSnakeDir(1, 0); }
+        const c = e.code;
+        if (c === 'ArrowUp' || c === 'KeyW') { e.preventDefault(); setSnakeDir(0, -1); }
+        else if (c === 'ArrowDown' || c === 'KeyS') { e.preventDefault(); setSnakeDir(0, 1); }
+        else if (c === 'ArrowLeft' || c === 'KeyA') { e.preventDefault(); setSnakeDir(-1, 0); }
+        else if (c === 'ArrowRight' || c === 'KeyD') { e.preventDefault(); setSnakeDir(1, 0); }
       } else if (activeGame === 'arkanoid') {
-        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') { e.preventDefault(); arkKeys.left = true; }
-        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') { e.preventDefault(); arkKeys.right = true; }
-        if (e.key === ' ' && ball.stuck) { e.preventDefault(); launchBall(); }
+        const c = e.code;
+        if (c === 'ArrowLeft' || c === 'KeyA') { e.preventDefault(); arkKeys.left = true; }
+        if (c === 'ArrowRight' || c === 'KeyD') { e.preventDefault(); arkKeys.right = true; }
+        if (c === 'Space' && ball.stuck) { e.preventDefault(); launchBall(); }
       }
     });
 
     window.addEventListener('keyup', e => {
       if (activeGame === 'arkanoid') {
-        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') arkKeys.left = false;
-        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') arkKeys.right = false;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') arkKeys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') arkKeys.right = false;
       }
     });
 
@@ -1424,41 +1445,69 @@
         return;
       }
 
-      ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+      // 2 субшага за кадр — шарик не пробивает кирпичи даже на скорости
+      const subSteps = 2;
+      const subDt = dt / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        ball.x += ball.vx * subDt;
+        ball.y += ball.vy * subDt;
+
+        if (ball.x - ball.r < 4) { ball.x = ball.r + 4; ball.vx = Math.abs(ball.vx); playSound('wall'); }
+        else if (ball.x + ball.r > aW - 4) { ball.x = aW - ball.r - 4; ball.vx = -Math.abs(ball.vx); playSound('wall'); }
+        if (ball.y - ball.r < 4) { ball.y = ball.r + 4; ball.vy = Math.abs(ball.vy); playSound('wall'); }
+
+        if (
+          ball.vy > 0 &&
+          ball.y + ball.r >= paddle.y - paddle.h / 2 && ball.y - ball.r <= paddle.y + paddle.h / 2 &&
+          ball.x + ball.r >= paddle.x - paddle.w / 2 && ball.x - ball.r <= paddle.x + paddle.w / 2
+        ) {
+          const hitOffset = (ball.x - paddle.x) / (paddle.w / 2);
+          const bounceAngle = hitOffset * 1.05 - Math.PI / 2;
+          ball.vx = Math.cos(bounceAngle) * ball.speed;
+          ball.vy = Math.min(-110, Math.sin(bounceAngle) * ball.speed);
+          ball.y = paddle.y - paddle.h / 2 - ball.r - 1;
+          playSound('hit');
+        }
+
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          const closestX = Math.max(b.x, Math.min(ball.x, b.x + b.w));
+          const closestY = Math.max(b.y, Math.min(ball.y, b.y + b.h));
+          const dx = ball.x - closestX;
+          const dy = ball.y - closestY;
+          if (dx * dx + dy * dy <= ball.r * ball.r) {
+            const overlapLeft = (ball.x + ball.r) - b.x;
+            const overlapRight = (b.x + b.w) - (ball.x - ball.r);
+            const overlapTop = (ball.y + ball.r) - b.y;
+            const overlapBottom = (b.y + b.h) - (ball.y - ball.r);
+            const minOverlapX = Math.min(overlapLeft, overlapRight);
+            const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+            if (minOverlapX < minOverlapY) {
+              if (overlapLeft < overlapRight) ball.x = b.x - ball.r - 0.5;
+              else ball.x = b.x + b.w + ball.r + 0.5;
+              ball.vx = -ball.vx;
+            } else {
+              if (overlapTop < overlapBottom) ball.y = b.y - ball.r - 0.5;
+              else ball.y = b.y + b.h + ball.r + 0.5;
+              ball.vy = -ball.vy;
+            }
+
+            b.hp--;
+            if (b.hp <= 0) {
+              b.alive = false; addArkScore(15);
+              spawnBrickSparks(b.x + b.w / 2, b.y + b.h / 2, b.color); playSound('brick');
+              if (b.dropType) powerups.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, vy: 135, r: 12, type: b.dropType });
+            } else { addArkScore(5); playSound('hit'); }
+            break;
+          }
+        }
+      }
+
       ballTrail.push({ x: ball.x, y: ball.y, alpha: 0.45 });
       if (ballTrail.length > 8) ballTrail.shift();
       ballTrail.forEach(tr => tr.alpha *= 0.84);
-
-      if (ball.x - ball.r < 4) { ball.x = ball.r + 4; ball.vx = Math.abs(ball.vx); playSound('wall'); }
-      else if (ball.x + ball.r > aW - 4) { ball.x = aW - ball.r - 4; ball.vx = -Math.abs(ball.vx); playSound('wall'); }
-      if (ball.y - ball.r < 4) { ball.y = ball.r + 4; ball.vy = Math.abs(ball.vy); playSound('wall'); }
-
-      if (
-        ball.vy > 0 &&
-        ball.y + ball.r >= paddle.y - paddle.h / 2 && ball.y - ball.r <= paddle.y + paddle.h / 2 &&
-        ball.x + ball.r >= paddle.x - paddle.w / 2 && ball.x - ball.r <= paddle.x + paddle.w / 2
-      ) {
-        const hitOffset = (ball.x - paddle.x) / (paddle.w / 2);
-        const bounceAngle = hitOffset * 1.05 - Math.PI / 2;
-        ball.vx = Math.cos(bounceAngle) * ball.speed;
-        ball.vy = Math.min(-110, Math.sin(bounceAngle) * ball.speed);
-        ball.y = paddle.y - paddle.h / 2 - ball.r - 1;
-        playSound('hit');
-      }
-
-      for (const b of bricks) {
-        if (!b.alive) continue;
-        if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-          b.hp--;
-          if (b.hp <= 0) {
-            b.alive = false; addArkScore(15);
-            spawnBrickSparks(b.x + b.w / 2, b.y + b.h / 2, b.color); playSound('brick');
-            if (b.dropType) powerups.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, vy: 135, r: 12, type: b.dropType });
-          } else { addArkScore(5); playSound('hit'); }
-          ball.vy = -ball.vy;
-          break;
-        }
-      }
 
       if (bricks.length > 0 && bricks.every(b => !b.alive)) {
         playSound('win');
